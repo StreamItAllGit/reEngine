@@ -15,9 +15,10 @@
   "productionSubpath": null,
   "supersededBy": null,
   "tasklistDetailLevel": 3,
-  "openTaskCount": 16,
-  "completedTaskCount": 56,
-  "openReportCount": 1,
+  "openTaskCount": 15,
+  "completedTaskCount": 68,
+  "projectLead": "Stream",
+  "openReportCount": 3,
   "isPublicRepo": true,
   "requireHumanReviewBeforePush": false,
   "discordPost": {
@@ -38,5 +39,5 @@
     "isTessaSynced": true
   },
   "notes": "Shipped v0.6.2 (PATCH+1 pre-launch host parity: 152/152 Release tests across 29 suites with 0 warnings, audit_installer.ps1 0 findings, HostSessionOverlayAndSettingsHelper live SetAotCompileState/SetMediaGateState/UpdateDrawerDescriptor, HostSessionOptions InitialAotCompileState/InitialMediaGateError/SettingsDataDirectory/PreferExplicit*, HostSettingsStore startup hydration + F1 dirty-save persistence across settings/video/audio skipped in Safe Mode, FirstRunMediaGateView.AcceptPickedPath error banner propagation, invariant-width 0px-jitter F3HudOverlayView, and HostInputMapper 2-frame deferred non-hotkey synthetic tap auto-release). Next milestone: v0.7.0 (Dynamic Prompts, Accessibility, 10-Rail Two-Column Menu & Early reEngine.App SDL3 Cutover).",
-  "updatedAtUtc": "2026-11-23T20:15:00.000Z"
+  "updatedAtUtc": "2026-11-28T20:21:00.000Z"
 }
