@@ -43,4 +43,16 @@ internal static partial class Program
             : (report.EngineId ?? "unknown");
         return $"Verify {report.PackageKind} '{report.ModuleId ?? target}': passed={report.IsPassed}, exitCode={report.ExitCode}, engine={engineLabel}, mediaReady={report.HasMediaReady}";
     }
+
+    internal static string ResolveLauncherExecutablePath()
+    {
+        string baseDir = AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        string? parentDir = Path.GetDirectoryName(baseDir);
+        if (string.Equals(Path.GetFileName(baseDir), "app", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(parentDir))
+        {
+            string rootExe = Path.Combine(parentDir, "reEngine.exe");
+            if (File.Exists(rootExe)) return rootExe;
+        }
+        return Environment.ProcessPath ?? Path.Combine(baseDir, "reEngine.exe");
+    }
 }

@@ -83,6 +83,30 @@ public sealed class ReEngineSettings
     [JsonPropertyName("fastForwardMultiplier")]
     public double FastForwardMultiplier { get; set; } = 2.0;
 
+    /// <summary>Whether gameplay execution pauses cleanly when the host window loses focus (Standard 18: <c>shouldPauseOnFocusLoss</c>).</summary>
+    [JsonPropertyName("shouldPauseOnFocusLoss")]
+    public bool ShouldPauseOnFocusLoss { get; set; }
+
+    /// <summary>Whether gamepad inputs continue polling while the host window is unfocused (Standard 18: <c>allowBackgroundControllerInput</c>).</summary>
+    [JsonPropertyName("allowBackgroundControllerInput")]
+    public bool AllowBackgroundControllerInput { get; set; }
+
+    /// <summary>Button/key prompt glyph family selector (<c>auto</c>, <c>kbm</c>, <c>xbox</c>, <c>playstation</c>, <c>nintendo</c>, <c>steamDeck</c>, <c>generic</c>).</summary>
+    [JsonPropertyName("promptGlyphMode")]
+    public string PromptGlyphMode { get; set; } = "auto";
+
+    /// <summary>Whether accelerated/instant dialogue text speed is enabled (Standard 18: <c>isFastTextEnabled</c>).</summary>
+    [JsonPropertyName("isFastTextEnabled")]
+    public bool IsFastTextEnabled { get; set; }
+
+    /// <summary>Whether flash and strobe reduction filtering is enabled (Standard 18: <c>isFlashReductionEnabled</c>).</summary>
+    [JsonPropertyName("isFlashReductionEnabled")]
+    public bool IsFlashReductionEnabled { get; set; }
+
+    /// <summary>Whether clean-room <c>.reSub</c> subtitles are enabled (Standard 18: <c>isSubtitlesEnabled</c>).</summary>
+    [JsonPropertyName("isSubtitlesEnabled")]
+    public bool IsSubtitlesEnabled { get; set; }
+
     /// <summary>Whether launch-time compatible update checks are enabled.</summary>
     [JsonPropertyName("shouldCheckUpdates")]
     public bool ShouldCheckUpdates { get; set; } = true;

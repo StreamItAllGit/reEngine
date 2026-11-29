@@ -108,7 +108,7 @@ try {
     $env:APP_ISOLATED_TEST = "1"
     $env:FOUNDATION_SANDBOX_ROOT = $sandboxRoot
 
-    Write-Host "[2/7] Launching WinForms UI E2E (5-backend Library + Inspector Drawer)..."
+    Write-Host "[2/7] Launching SDL3 Manager UI E2E (5-backend Library + Inspector Drawer)..."
     $p1 = Get-FreeLoopbackPort; $t1 = [Guid]::NewGuid().ToString("N"); $stream1 = $null
     $winProc = Start-Process -FilePath $debugExe -WindowStyle Normal -PassThru -ArgumentList @(
         "--window", "--data-dir", $dataDir, "--config", $cfgPath, "--log-dir", $logDir, "--engines-dir", $enginesDir, "--automation-port", "$p1", "--automation-token", $t1
@@ -131,7 +131,7 @@ try {
         $null = Invoke-LoopbackJson -Port $p1 -Token $t1 -Method "POST" -Route "/v1/snapshot" -Body @{ filePath = $shot1 }
         Assert-NonBlankPng -Path $shot1 -ArtifactDir $ArtifactDir
         $null = Invoke-LoopbackJson -Port $p1 -Token $t1 -Method "POST" -Route "/v1/pointer" -Body @{ action = "click"; targetId = "Btn_Close" }
-        if (-not $winProc.WaitForExit(10000) -or $winProc.ExitCode -ne 0) { throw "WinForms Library E2E did not exit cleanly" }
+        if (-not $winProc.WaitForExit(10000) -or $winProc.ExitCode -ne 0) { throw "SDL3 Manager Library E2E did not exit cleanly" }
     } finally { Stop-ExeboxStream $stream1; if (-not $winProc.HasExited) { $winProc.Kill() } }
 
     Write-Host "[3/7] Testing interactive Explorer .decomp launch onto Bring-Up shelf..."
@@ -232,6 +232,8 @@ try {
     Invoke-Stage2V060Probes -DebugExe $debugExe -SandboxRoot $sandboxRoot -EnginesDir $enginesDir -ArtifactDir $ArtifactDir
     . (Join-Path $PSScriptRoot "Stage2V061ParityProbes.ps1")
     Invoke-Stage2V061ParityProbes -DebugExe $debugExe -SandboxRoot $sandboxRoot -EnginesDir $enginesDir -ArtifactDir $ArtifactDir
+    . (Join-Path $PSScriptRoot "Stage2V070Probes.ps1")
+    Invoke-Stage2V070Probes -DebugExe $debugExe -SandboxRoot $sandboxRoot -EnginesDir $enginesDir -ArtifactDir $ArtifactDir
 
     Write-Host "[8/8] Verifying Dual-Binary Release fail-closed automation gate (ExitCode = 2)..."
     $relRes = Invoke-CliBounded -ExePath $releaseExe -WorkDir $root -CliArgs @(
@@ -243,7 +245,7 @@ try {
     $setupTarget = if (Test-Path $relSetupPkg) { $relSetupPkg } else { $relSetupBin }
     $instRelRes = Invoke-CliBounded -ExePath $setupTarget -WorkDir $root -CliArgs @("--automation-port", "5199")
     if ($instRelRes.ExitCode -ne 2) { throw "Expected Release Setup ($setupTarget) --automation-port ExitCode 2, got $($instRelRes.ExitCode)" }
-    Write-Host "PASS: Stage 2 Sandbox v$Version + WinForms 5-Backend & Interactive .decomp + --verify-module + --wait Flush + SDL3 Host + Dual Release ExitCode=2 verified."
+    Write-Host "PASS: Stage 2 Sandbox v$Version + SDL3 Manager 5-Backend & Interactive .decomp + --verify-module + --wait Flush + SDL3 Host + v0.6.0/v0.6.1/v0.7.0 Probes + Dual Release ExitCode=2 verified."
 } finally {
     if ($null -ne $spawnedChildPid) {
         try { $p = Get-Process -Id $spawnedChildPid -ErrorAction SilentlyContinue; if ($p -and -not $p.HasExited) { $p.Kill() } } catch { }

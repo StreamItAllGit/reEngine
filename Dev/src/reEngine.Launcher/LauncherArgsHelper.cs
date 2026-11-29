@@ -22,7 +22,8 @@ internal static class LauncherArgsHelper
         "--video-filter", "--hud-anchor", "--screenshot-mode", "--audio-device",
         "--master-volume", "--bgm-volume", "--sfx-volume", "--voice-volume",
         "--audio-lowpass-hz", "--audio-highpass-hz", "--stereo-width", "--audio-resampling",
-        "--ff-audio-mode", "--ff-multiplier", "--overscan", "--fps-mode", "--ui-text-scale"
+        "--ff-audio-mode", "--ff-multiplier", "--overscan", "--fps-mode", "--ui-text-scale",
+        "--prompt-glyphs", "--colorblind-mode"
     };
 
     private static readonly HashSet<string> PathOptions = new(StringComparer.OrdinalIgnoreCase)

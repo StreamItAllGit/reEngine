@@ -72,7 +72,7 @@ public static unsafe class HostNativeFileDialog
 
     private static string? ShowOpenDialog(string title, string filter, IntPtr ownerHwnd, string? initialDirectory)
     {
-        if (!OperatingSystem.IsWindows()) return null;
+        if (HostDialogService.AreModalsSuppressed() || !OperatingSystem.IsWindows()) return null;
 
         string? safeDir = !string.IsNullOrWhiteSpace(initialDirectory) && Directory.Exists(initialDirectory)
             ? Path.GetFullPath(initialDirectory)

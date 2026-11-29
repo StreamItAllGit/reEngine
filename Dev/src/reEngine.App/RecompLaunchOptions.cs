@@ -22,7 +22,8 @@ internal sealed record RecompLaunchOptions
         "--video-filter", "--hud-anchor", "--screenshot-mode", "--audio-device",
         "--master-volume", "--bgm-volume", "--sfx-volume", "--voice-volume",
         "--audio-lowpass-hz", "--audio-highpass-hz", "--stereo-width", "--audio-resampling",
-        "--ff-audio-mode", "--ff-multiplier", "--overscan", "--fps-mode", "--ui-text-scale"
+        "--ff-audio-mode", "--ff-multiplier", "--overscan", "--fps-mode", "--ui-text-scale",
+        "--prompt-glyphs", "--colorblind-mode"
     };
 
     public static readonly IReadOnlyDictionary<string, string> SupportedBackends = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -113,6 +114,16 @@ internal sealed record RecompLaunchOptions
     public HostOverscanCrop? OverscanCrop { get; init; }
     public HostFrameRateMode? FrameRateMode { get; init; }
     public double? UiTextScale { get; init; }
+
+    // v0.7.0 Focus, Prompt Glyphs & Accessibility CLI Flags (R07 / R08)
+    public bool? ShouldPauseOnFocusLoss { get; init; }
+    public bool? AllowBackgroundControllerInput { get; init; }
+    public bool? InvertLookY { get; init; }
+    public HostPromptGlyphMode? PromptGlyphMode { get; init; }
+    public bool? IsFastTextEnabled { get; init; }
+    public bool? IsFlashReductionEnabled { get; init; }
+    public HostColorblindMode? ColorblindMode { get; init; }
+    public bool? IsSubtitlesEnabled { get; init; }
 
     public static RecompLaunchOptions FromArgs(string[] args, AppEnvironment appEnv) =>
         RecompLaunchOptionParser.Parse(args, appEnv, ValueOptions);

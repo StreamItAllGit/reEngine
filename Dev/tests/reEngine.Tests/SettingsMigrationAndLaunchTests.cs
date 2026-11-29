@@ -12,6 +12,7 @@ using reEngine.App.Ui;
 using reEngine.Core.Manifests;
 using reEngine.Core.Resolution;
 using reEngine.Core.Updates;
+using reEngine.Host.Settings;
 using Xunit;
 
 namespace reEngine.Tests;
@@ -192,53 +193,35 @@ public sealed class SettingsMigrationAndLaunchTests : IDisposable
     }
 
     [Fact]
-    public void LibraryShelfPanel_ApplySettings_PreservesResolutionScaleBackendAndJitWithoutClobbering()
+    public void SdlManagerState_LoadSettings_PreservesResolutionScaleBackendAndJitWithoutClobbering()
     {
-        Exception? staException = null;
-        var t = new Thread(() =>
-        {
-            try
-            {
-                var settings = new ReEngineSettings
-                {
-                    BackendId = "opengl",
-                    ResolutionScale = 4
-                };
-                ReEngineAppStatusHelper.SetJitBringup(settings, true);
+        string dataDir = Path.Combine(_tempRoot, "sdl_preserve_data");
+        string engDir = Path.Combine(_tempRoot, "sdl_preserve_engines");
+        Directory.CreateDirectory(dataDir);
+        Directory.CreateDirectory(engDir);
+        var appEnv = new AppEnvironment("reengine", ["--data-dir", dataDir]);
+        var store = new HostSettingsStore(appEnv.DataDirectory, appEnv.ConfigFilePath);
+        ReEngineSettingsBundle seed = store.LoadOrMigrate();
+        seed.Core.BackendId = "opengl";
+        seed.Core.ResolutionScale = 4;
+        seed.Core.IsJitEnabled = true;
+        ReEngineAppStatusHelper.SetJitBringup(seed.Core, true);
+        seed.Video.BackendId = "opengl";
+        seed.Video.ResolutionScale = 4;
+        store.SaveAll(seed);
 
-                int callbackCount = 0;
-                using var panel = new LibraryShelfPanel(
-                    onOpenPackage: () => { },
-                    onSelectionChanged: (b, s, j) =>
-                    {
-                        callbackCount++;
-                        settings.BackendId = b;
-                        settings.ResolutionScale = s;
-                        ReEngineAppStatusHelper.SetJitBringup(settings, j);
-                    });
+        var state = new ReEngineSdlManagerState(
+            appEnv,
+            engDir,
+            new UpdateCoordinator(appEnv.DataDirectory, appEnv.ConfigFilePath),
+            new reEngine.Core.Associations.VirtualRegistryAssociationStore(dataDir, _tempRoot),
+            (_, _) => { },
+            _tempRoot,
+            settingsStore: store);
 
-                panel.ApplySettings(settings);
-
-                Assert.Equal(0, callbackCount);
-                Assert.Equal(4, settings.ResolutionScale);
-                Assert.Equal(4, panel.SelectedResolutionScale);
-                Assert.Equal("opengl", panel.SelectedBackend);
-                Assert.True(panel.JitBringupCheckBox.Checked);
-                Assert.Equal(new[] { "opengl", "vulkan", "directx", "parallelCpu", "software" }, panel.BackendCombo.Items.Cast<string>().ToArray());
-                Assert.False(panel.HeaderLabel.UseMnemonic);
-            }
-            catch (Exception ex)
-            {
-                staException = ex;
-            }
-        });
-        t.SetApartmentState(ApartmentState.STA);
-        t.Start();
-        t.Join();
-
-        if (staException is not null)
-        {
-            throw staException;
-        }
+        Assert.Equal(4, state.Bundle.Video.ResolutionScale);
+        Assert.Equal("opengl", state.Bundle.Video.BackendId);
+        Assert.True(state.Bundle.Core.IsJitEnabled);
+        Assert.Equal(new[] { "opengl", "vulkan", "directx", "parallelCpu", "software" }, ReEngineSdlManagerState.SupportedBackends);
     }
 }

@@ -34,6 +34,7 @@ public sealed class HostSessionRunner : IHostAutomationTarget
     private readonly HostAotCompileOverlayView _aotOverlay = new();
     private readonly HostRelativeMouseController _relativeMouse;
     private readonly HostSessionOverlayAndSettingsHelper _overlayAndSettings = new();
+    private readonly HostPromptGlyphProvider _defaultPromptProvider = new();
     private readonly object _commandSync = new();
     private readonly Queue<(int X, int Y, string? TargetId, bool IsRightClick)> _pendingClicks = new();
     private HostDrawerDescriptor _activeDescriptor = HostDrawerDescriptor.CreateDefault();
@@ -130,6 +131,8 @@ public sealed class HostSessionRunner : IHostAutomationTarget
         Sdl3HostWindow? activeWindow = windowOpened ? window : null;
         _activeWindow = activeWindow;
         ConfigureDrawerAndSurface(effectiveOptions, activeKind, fallbackBanner, window.GraphicsContext, activeWindow?.IsFullscreen ?? (initialMode != HostDisplayMode.Windowed));
+        IHostPromptGlyphProvider promptProvider = effectiveOptions.PromptGlyphProvider ?? _defaultPromptProvider;
+        HostSessionInputBridge.ConfigureInitial(effectiveOptions, _inputMapper, _drawer, promptProvider);
         using var audioPump = new Sdl3AudioPump(effectiveOptions.AudioFormat, effectiveOptions.DumpAudioPath, openNativeStream: windowOpened, audioDriverOverride: effectiveOptions.AudioDriverOverride, initialSettings: effectiveOptions.AudioSettings);
         var soundTest = new HostSoundTestService(effectiveOptions.SoundTestProvider, effectiveOptions.AudioFormat.SampleRate);
         runtimeBridge.ConfigureDrawer(_drawer, effectiveOptions, audioPump, soundTest);
@@ -167,6 +170,7 @@ public sealed class HostSessionRunner : IHostAutomationTarget
                 CaptureGamepadInputIfPressed(frameInput.GamepadButtonsMask);
                 ApplyNonSnapshotHotkeys(frameInput, effectiveOptions, activeWindow);
                 _ = _drawer.TryHandleMouseWheel(frameInput.WheelDelta);
+                HostSessionInputBridge.SyncLiveFocusAndTuning(_inputMapper, _drawer, promptProvider, activeWindow);
                 IHostGraphicsContext? gfx = ActiveGraphicsContext;
                 bool quit = HostSessionParityHelper.SyncLiveFrameState(effectiveOptions, _drawer, _mediaGate, _hud, _aotOverlay, _inputMapper, frameInput, _controllerNav, _relativeMouse, _surface, activeWindow, ref gfx, ref _activeBackendKind, ref _prevWindowFocused, _controlsConfigPath, ref _lastControlsJson);
                 ActiveGraphicsContext = gfx;
@@ -180,16 +184,19 @@ public sealed class HostSessionRunner : IHostAutomationTarget
                 _ = _pacingController.SyncPacer(pacer, HostSessionParityHelper.ResolveEffectiveBaseFps(_drawer), effectiveOptions.BackgroundFpsCap, _drawer.FastForwardMultiplier, _drawer.IsFastForwardEnabled || frameInput.IsFastForwardHeld, activeWindow?.IsWindowFocused ?? true, _drawer.IsVsyncEnabled);
 
                 _surface.BeginFrame(contentW, contentH);
-                await callbacks.OnFrameTickAsync(frameNumber, frameInput, contentRgba, contentW, contentH, ct);
+                if (!frameInput.IsGameplayPausedByFocusLoss)
+                {
+                    await callbacks.OnFrameTickAsync(frameNumber, frameInput, contentRgba, contentW, contentH, ct);
+                }
                 ReadOnlySpan<byte> filteredRgba = PresentGameAndOverlays(
                     effectiveOptions, contentW, contentH, contentRgba, frameInput, pacer, audioPump, runtimeBridge, activeWindow, frameNumber,
                     out int filteredW, out int filteredH);
                 if (frameNumber == 0) runtimeBridge.ClearSentinelOnFirstFrame();
                 HandlePostPresentActions(frameInput, effectiveOptions, contentRgba, contentW, contentH, filteredRgba, filteredW, filteredH, ref lastScreenshotPath);
 
-                int readSamples = runtimeBridge.PumpFrameAudio(
-                    audioPump, soundTest, _drawer, effectiveOptions, activeWindow?.IsWindowFocused ?? true,
-                    _drawer.IsFastForwardEnabled || frameInput.IsFastForwardHeld, callbacks, audioBuffer);
+                int readSamples = frameInput.IsGameplayPausedByFocusLoss
+                    ? 0
+                    : runtimeBridge.PumpFrameAudio(audioPump, soundTest, _drawer, effectiveOptions, activeWindow?.IsWindowFocused ?? true, _drawer.IsFastForwardEnabled || frameInput.IsFastForwardHeld, callbacks, audioBuffer);
                 if (readSamples > 0) _ = audioPump.EnqueueInterleaved(audioBuffer.AsSpan(0, Math.Min(readSamples, audioBuffer.Length)));
                 audioPump.PumpToDevice();
                 automation?.SyncWidgets(GetOverlayWidgets());
@@ -445,9 +452,10 @@ public sealed class HostSessionRunner : IHostAutomationTarget
         (int targetW, int targetH) = HostVideoFilterPipeline.ResolveTargetSize(
             _drawer.VideoFilterMode, _drawer.IsTrueColor24BitEnabled, _drawer.IsDitheringEnabled,
             _drawer.ResolutionScale, contentW, contentH, contentDest);
-        ReadOnlySpan<byte> filteredRgba = _filterPipeline.Process(
+        ReadOnlySpan<byte> filteredRgba = _filterPipeline.ProcessWithAccessibility(
             contentRgba, contentW, contentH, targetW, targetH, _drawer.VideoFilterMode,
             _drawer.IsTrueColor24BitEnabled, _drawer.IsDitheringEnabled, (int)frameNumber,
+            _drawer.ColorblindMode, _drawer.IsFlashReductionEnabled,
             out filteredW, out filteredH);
         HostViewportRect filteredCrop = HostVideoFilterPipeline.ScaleSourceCrop(srcCrop, contentW, contentH, filteredW, filteredH);
         _surface.PresentRgba(filteredW, filteredH, filteredRgba, contentDest, filteredCrop, publishSnapshot: false);

@@ -105,62 +105,39 @@ public sealed class AppV060RoutingAndUiTests : IDisposable
     }
 
     [Fact]
-    public void WinFormsDisplayAudioPanelAndDrawer_RoundtripSplitSettingsAndResetSafeMode()
+    public void SdlManagerStateAndRenderers_RoundtripSplitSettingsAndResetSafeMode()
     {
-        RunOnStaThread(() =>
-        {
-            string dataDir = Path.Combine(_tempRoot, "ui_data");
-            var store = new HostSettingsStore(dataDir);
-            ReEngineSettingsBundle bundle = store.LoadOrMigrate();
-            bundle.Core.IsSafeModeActive = true;
-            store.SaveCore(bundle.Core);
+        string dataDir = Path.Combine(_tempRoot, "ui_data");
+        string engDir = Path.Combine(_tempRoot, "engines");
+        Directory.CreateDirectory(engDir);
+        var appEnv = new AppEnvironment("reengine", ["--data-dir", dataDir]);
+        var store = new HostSettingsStore(appEnv.DataDirectory, appEnv.ConfigFilePath);
+        ReEngineSettingsBundle seed = store.LoadOrMigrate();
+        seed.Core.IsSafeModeActive = true;
+        store.SaveCore(seed.Core);
 
-            var drawer = new DetailsRightDrawer(() => { }, () => { });
-            var shelf = new LibraryShelfPanel(() => { }, (_, _, _) => { });
-            LibraryDisplayAudioPanel da = shelf.DisplayAudioPanel;
-            da.ApplyBundle(bundle);
-            Assert.Equal("SAFE MODE: ACTIVE", da.SafeModeBadgeLabel.Text);
-            Assert.True(da.ResetSafeModeButton.Enabled);
+        var assoc = new reEngine.Core.Associations.VirtualRegistryAssociationStore(dataDir, _tempRoot);
+        var state = new ReEngineSdlManagerState(appEnv, engDir, new UpdateCoordinator(appEnv.DataDirectory, appEnv.ConfigFilePath), assoc, (_, _) => { }, _tempRoot, settingsStore: store);
+        Assert.True(state.Bundle.Core.IsSafeModeActive);
 
-            da.PreloadMediaToRamCheckBox.Checked = true;
-            da.FastBootCheckBox.Checked = true;
-            da.DisplayModeCombo.SelectedItem = "borderlessFullscreen";
-            da.VideoFilterCombo.SelectedItem = "crtLite";
-            da.TrueColorCheckBox.Checked = false;
-            da.DitheringCheckBox.Checked = true;
-            da.AudioMutedCheckBox.Checked = true;
-            da.AudioFilterPresetCombo.SelectedItem = "crtWarm";
+        Assert.True(state.InvokeControl("Chk_PreloadMediaToRam"));
+        Assert.True(state.InvokeControl("Chk_FastBoot"));
+        Assert.True(state.InvokeControl("Chk_Fullscreen"));
+        Assert.True(state.InvokeControl("Chk_AudioMuted"));
+        Assert.True(state.InvokeControl("Cmb_AudioFilterPreset"));
+        Assert.True(state.InvokeControl("Btn_ToggleDrawer"));
 
-            da.WriteToBundle(bundle, fullscreenChecked: true);
-            store.SaveAll(bundle);
+        var canvas = new PixelOverlayCanvas(1280, 720);
+        IReadOnlyList<HostWidgetBounds> widgets = SdlManagerShelfRenderers.Render(canvas, state);
+        Assert.Contains(widgets, w => w.ControlId == "Drawer_Panel" && w.IsVisible);
 
-            ReEngineSettingsBundle reloaded = store.LoadOrMigrate();
-            Assert.True(reloaded.Core.ShouldPreloadMediaToRam);
-            Assert.True(reloaded.Core.IsFastBootEnabled);
-            Assert.Equal("borderlessFullscreen", reloaded.Video.DisplayMode);
-            Assert.Equal("crtLite", reloaded.Video.VideoFilterMode);
-            Assert.False(reloaded.Video.IsTrueColor24BitEnabled);
-            Assert.True(reloaded.Audio.IsAudioMuted);
-            Assert.Equal(4800, reloaded.Audio.AudioLowPassHz);
+        ReEngineSettingsBundle reloaded = store.LoadOrMigrate();
+        Assert.True(reloaded.Core.ShouldPreloadMediaToRam);
+        Assert.True(reloaded.Core.IsFastBootEnabled);
+        Assert.True(reloaded.Video.IsFullscreen);
+        Assert.True(reloaded.Audio.IsAudioMuted);
 
-            drawer.Populate(null, false, "vulkan", 2, new DecompDispatchStatusSummary(false, string.Empty, 0, "lightweight"), new AotCacheStatusSummary(string.Empty, 0, 0L), dataDir, "None", reloaded);
-            Assert.Contains("CRT Lite", drawer.PresentationSummaryLabel.Text, StringComparison.Ordinal);
-            Assert.Contains("CRT Warm", drawer.PresentationSummaryLabel.Text, StringComparison.Ordinal);
-            Assert.Contains("Safe Mode: ACTIVE", drawer.TierBadgeLabel.Text, StringComparison.Ordinal);
-
-            ReEngineSettingsBundle cleared = store.ClearSafeMode(reloaded);
-            da.ApplyBundle(cleared);
-            Assert.Equal("SAFE MODE: OFF", da.SafeModeBadgeLabel.Text);
-        });
-    }
-
-    private static void RunOnStaThread(Action action)
-    {
-        Exception? failure = null;
-        var thread = new Thread(() => { try { action(); } catch (Exception ex) { failure = ex; } });
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.Start();
-        thread.Join();
-        if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+        Assert.True(state.InvokeControl("Btn_ResetSafeMode"));
+        Assert.False(store.LoadOrMigrate().Core.IsSafeModeActive);
     }
 }

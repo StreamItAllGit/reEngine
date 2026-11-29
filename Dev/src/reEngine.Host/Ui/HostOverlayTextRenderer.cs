@@ -60,6 +60,10 @@ public static class HostOverlayTextRenderer
     public static double ClampUiTextScale(double uiTextScale) =>
         double.IsFinite(uiTextScale) ? Math.Clamp(uiTextScale, MinUiTextScale, MaxUiTextScale) : 1.0;
 
+    /// <summary>Computes combined effective font scale from <paramref name="uiTextScale"/> and OS <paramref name="dpiScale"/>.</summary>
+    public static double ResolveEffectiveScale(double uiTextScale, double dpiScale) =>
+        BaseScale * ClampUiTextScale(uiTextScale) * (double.IsFinite(dpiScale) ? Math.Clamp(dpiScale, 0.75, 3.0) : 1.0);
+
     /// <summary>Returns recommended vertical line advance in pixels for <paramref name="uiTextScale"/>.</summary>
     public static int GetLineHeight(double uiTextScale = 1.0) =>
         Math.Max(9, (int)Math.Ceiling(GlyphAdvanceY * ResolveEffectiveScale(uiTextScale)) + 1);

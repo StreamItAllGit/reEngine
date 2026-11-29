@@ -52,11 +52,8 @@
     <Compile Include="..\..\src\reEngine.App\GracefulProcessTreeShutdown.cs" Link="Linked\GracefulProcessTreeShutdown.cs" />
     <Compile Include="..\..\src\reEngine.App\RecompLaunchCoordinator.cs" Link="Linked\RecompLaunchCoordinator.cs" />
     <Compile Include="..\..\src\reEngine.App\ReEngineAppStatusHelper.cs" Link="Linked\ReEngineAppStatusHelper.cs" />
-    <Compile Include="..\..\src\reEngine.App\Ui\ReEngineTheme.cs" Link="Linked\ReEngineTheme.cs" />
-    <Compile Include="..\..\src\reEngine.App\Ui\LibraryDisplayAudioPanel.cs" Link="Linked\LibraryDisplayAudioPanel.cs" />
-    <Compile Include="..\..\src\reEngine.App\Ui\LibraryShelfPanel.cs" Link="Linked\LibraryShelfPanel.cs" />
-    <Compile Include="..\..\src\reEngine.App\Ui\DetailsRightDrawer.cs" Link="Linked\DetailsRightDrawer.cs" />
-    <Compile Include="..\..\src\reEngine.App\Ui\BringUpShelfPanel.cs" Link="Linked\BringUpShelfPanel.cs" />
+    <Compile Include="..\..\src\reEngine.App\Ui\ReEngineSdlManagerState.cs" Link="Linked\ReEngineSdlManagerState.cs" />
+    <Compile Include="..\..\src\reEngine.App\Ui\SdlManagerShelfRenderers.cs" Link="Linked\SdlManagerShelfRenderers.cs" />
   </ItemGroup>
 
   <ItemGroup>

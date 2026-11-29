@@ -1,11 +1,10 @@
 // @module: reEngine.App.Program
-// @purpose: Entry point for reEngine CLI router, fail-closed path containment, dual-root settings migration, and visible UI/automation.
-// @depends-on: System, System.Collections.Generic, System.IO, System.Linq, System.Runtime.InteropServices, System.Text.Json, System.Threading, System.Threading.Tasks, System.Windows.Forms, Foundation.Core, reEngine.Core
+// @purpose: Entry point for reEngine CLI router, fail-closed path containment, dual-root settings migration, and visible SDL3 UI/automation.
+// @depends-on: System, System.Collections.Generic, System.IO, System.Linq, System.Runtime.InteropServices, System.Text.Json, System.Threading, System.Threading.Tasks, Foundation.Core, reEngine.Core
 // @exports: Program
 
 using System.Runtime.InteropServices;
 using System.Text.Json;
-using System.Windows.Forms;
 using Foundation.Core;
 using reEngine.Core.Associations;
 using reEngine.Core.Bootstrap;
@@ -13,9 +12,6 @@ using reEngine.Core.Decomp;
 using reEngine.Core.Resolution;
 using reEngine.Core.Updates;
 using reEngine.Host.Settings;
-#if REENGINE_ENABLE_AUTOMATION
-using Foundation.Automation;
-#endif
 
 namespace reEngine.App;
 
@@ -174,7 +170,7 @@ internal static partial class Program
                 ? (RecompLaunchOptions.GetOptionValue(args, "--module", requiredIfPresent: true) ?? RecompLaunchOptions.GetPositionalArg(args, 1))
                 : openTarget;
             string? stageRaw = RecompLaunchOptions.GetOptionValue(args, "--stage", requiredIfPresent: true);
-            return RunVisibleMainForm(args, appEnv, enginesDir, updateCoordinator, assocStore, containmentRoot, log, decompPath, stageRaw, settingsStore);
+            return RunVisibleSdlManager(args, appEnv, enginesDir, updateCoordinator, assocStore, containmentRoot, log, decompPath, stageRaw, settingsStore);
         }
 
         if (launchOpts.VerifyModule is not null)
@@ -189,31 +185,7 @@ internal static partial class Program
         if (launchOpts.Verify || launchOpts.Doctor || launchOpts.TrayOnly || (isIsolatedTest && !explicitWindow))
             return RunTrayDiagnostics(enginesDir, settings, assocStore, appEnv, isIsolatedTest, null, log);
 
-        return RunVisibleMainForm(args, appEnv, enginesDir, updateCoordinator, assocStore, containmentRoot, log, settingsStore: settingsStore);
-    }
-
-    private static int RunVisibleMainForm(
-        string[] args, AppEnvironment appEnv, string enginesDir, UpdateCoordinator updateCoordinator,
-        IFileAssociationStore assocStore, string? containmentRoot, Action<string, string> log,
-        string? initialDecompPath = null, string? initialDecompStage = null, IReEngineSettingsStore? settingsStore = null)
-    {
-        Application.EnableVisualStyles();
-        Application.SetCompatibleTextRenderingDefault(false);
-        Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
-        using var form = new ReEngineMainForm(appEnv, enginesDir, updateCoordinator, assocStore, log, containmentRoot, initialDecompPath, initialDecompStage, settingsStore);
-
-#if REENGINE_ENABLE_AUTOMATION
-        AutomationLoopbackServer? autoServer = null;
-        form.Shown += (_, _) =>
-        {
-            autoServer = AutomationCliHelper.TryCreateFromArgs("reengine", args, form, allowedSnapshotRoot: containmentRoot ?? appEnv.DataDirectory);
-            autoServer?.Start();
-        };
-        form.FormClosed += (_, _) => autoServer?.Dispose();
-#endif
-
-        Application.Run(form);
-        return form.ExitCode;
+        return RunVisibleSdlManager(args, appEnv, enginesDir, updateCoordinator, assocStore, containmentRoot, log, settingsStore: settingsStore);
     }
 
     private static string ResolveEnginesDir(string? cliEnginesDir, ReEngineSettings settings, AppEnvironment appEnv, string? containmentRoot)
@@ -264,18 +236,6 @@ internal static partial class Program
         AppEnvironment.AssertPathContained(enginesDir, containmentRoot);
     }
 
-    internal static string ResolveLauncherExecutablePath()
-    {
-        string baseDir = AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-        string? parentDir = Path.GetDirectoryName(baseDir);
-        if (string.Equals(Path.GetFileName(baseDir), "app", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(parentDir))
-        {
-            string rootExe = Path.Combine(parentDir, "reEngine.exe");
-            if (File.Exists(rootExe)) return rootExe;
-        }
-        return Environment.ProcessPath ?? Path.Combine(baseDir, "reEngine.exe");
-    }
-
     private static void PrintUsage()
     {
         Console.WriteLine("reEngine - Zero-Daemon .recomp & .decomp Static Recompilation Suite Router");
@@ -285,6 +245,8 @@ internal static partial class Program
         Console.WriteLine("       [--execution-tier staticAotOnly|aotWithJitFallback|aotWithThreadedIr|jitBringup|interpreterOracle] [--jit-bringup] [--force-zero-rwx] [--preload-media] [--preload-media-to-ram | --no-preload-media-to-ram] [--fast-boot | --no-fast-boot] [--safe-mode-reset] [--fast-forward] [--ff-multiplier 2.0..4.0]");
         Console.WriteLine("       [--audio-driver <drv>] [--audio-device <name>] [--master-volume 0..1] [--bgm-volume 0..1] [--sfx-volume 0..1] [--voice-volume 0..1] [--audio-muted | --no-audio-muted] [--mute-on-focus-loss | --no-mute-on-focus-loss]");
         Console.WriteLine("       [--audio-lowpass-hz <hz>] [--audio-highpass-hz <hz>] [--stereo-width 0..200] [--audio-resampling linear|sincCubic] [--ff-audio-mode attenuatedLowPass|muted|normal]");
+        Console.WriteLine("       [--pause-on-focus-loss | --no-pause-on-focus-loss] [--bg-controller-input | --no-bg-controller-input] [--invert-look-y | --no-invert-look-y] [--prompt-glyphs auto|kbm|xbox|playstation|nintendo|steamDeck|generic]");
+        Console.WriteLine("       [--fast-text | --no-fast-text] [--flash-reduction | --no-flash-reduction] [--colorblind-mode none|deuteranopia|protanopia|tritanopia] [--subtitles | --no-subtitles]");
         Console.WriteLine("       [--save-dir <dir>] [--shutdown-timeout-ms <ms>] [--wait] [--open-settings] [--show-fps] [--register-assoc] [--verify-module <pkg|engine> [--json] [--require-media]] [--check-updates [--strict]] [--verify] [--doctor] [--host-demo | --demo-cart]");
         Console.WriteLine("       reEngine.exe decomp --module <file.decomp> [--stage D0..D5] [--media-path <path>] [--engine-dir <dir>] [--toolchain-dir <dir>] [--output-dir <dir>] [--data-dir <dir>] [--log-dir <dir>] [--config <path>] [--headless] [--dry-run] [--window] [--version] [--help]");
     }

@@ -103,7 +103,9 @@ public sealed class HostSettingsStore : IReEngineSettingsStore
             FrameRateMode = HostFrameRateModeCodec.Parse(video.FrameRateMode),
             UiTextScale = NormalizeUiTextScale(video.UiTextScale),
             IsFpsOverlayEnabled = video.IsFpsOverlayEnabled,
-            IsCleanCaptureModeEnabled = video.IsCleanCaptureModeEnabled
+            IsCleanCaptureModeEnabled = video.IsCleanCaptureModeEnabled,
+            ColorblindMode = HostColorblindModeCodec.Parse(video.ColorblindMode),
+            IsFlashReductionEnabled = video.IsFlashReductionEnabled || core.IsFlashReductionEnabled
         };
     }
 
@@ -227,6 +229,9 @@ public sealed class HostSettingsStore : IReEngineSettingsStore
             video.UiTextScale = NormalizeUiTextScale(state.UiTextScale);
             video.IsFpsOverlayEnabled = state.IsFpsOverlayEnabled;
             video.IsCleanCaptureModeEnabled = state.IsCleanCaptureModeEnabled;
+            video.ColorblindMode = HostColorblindModeCodec.ToCanonicalId(state.ColorblindMode);
+            video.IsFlashReductionEnabled = state.IsFlashReductionEnabled;
+            core.IsFlashReductionEnabled = state.IsFlashReductionEnabled;
             if (double.IsFinite(state.FastForwardMultiplier) && state.FastForwardMultiplier > 0)
                 core.FastForwardMultiplier = Math.Clamp(state.FastForwardMultiplier, 2.0, 4.0);
         }

@@ -60,6 +60,7 @@ public sealed class HostInputMapper
     private readonly List<int> _expiredSyntheticScratch = new();
     private readonly List<IHostInputProvider> _providers = new();
     private readonly HostControlTierStore _controlTiers = new(HostInputSchemaKind.SchemaB);
+    private readonly HostInputTuningProcessor _tuningProcessor = new();
     private HostInputSchemaKind _activeSchema = HostInputSchemaKind.SchemaB;
     private long _frameSequence;
     private uint _pendingHotkeys;
@@ -67,6 +68,8 @@ public sealed class HostInputMapper
     private float _pendingMouseDx, _pendingMouseDy, _pendingWheelDelta;
     private float _pointerContentX = -1f, _pointerContentY = -1f;
     private bool _isPointerInsideContent;
+    private bool _isWindowFocused = true;
+    private HostPromptGlyphFamily _lastActuatedDevice = HostPromptGlyphFamily.Kbm;
     private int _mouseButtons;
 
     /// <summary>Gets or sets the active input schema preset for the active control tier.</summary>
@@ -96,6 +99,46 @@ public sealed class HostInputMapper
 
     /// <summary>Gets or sets the gamepad overlay toggle chord (<c>menuControllerChord</c>).</summary>
     public HostMenuControllerChord MenuControllerChord { get => _controlTiers.MenuControllerChord; set => _controlTiers.MenuControllerChord = value; }
+
+    /// <summary>Gets whether the host window currently holds OS input focus.</summary>
+    public bool IsWindowFocused => _isWindowFocused;
+
+    /// <summary>Gets or sets whether gameplay pauses when the host window loses focus.</summary>
+    public bool ShouldPauseOnFocusLoss { get; set; }
+
+    /// <summary>Gets or sets whether controller polling continues while the host window is unfocused.</summary>
+    public bool AllowBackgroundControllerInput { get => _controlTiers.AllowBackgroundControllerInput; set => _controlTiers.AllowBackgroundControllerInput = value; }
+
+    /// <summary>Gets or sets extended R07 input tuning settings (deadzones, curves, stick swap, hold/toggle, turbo, gyro).</summary>
+    public HostInputTuningProfile InputTuning { get => _controlTiers.InputTuning; set => _controlTiers.InputTuning = value; }
+
+    /// <summary>Gets the most recently actuated physical input device family for dynamic prompt selection.</summary>
+    public HostPromptGlyphFamily LastActuatedDevice => _lastActuatedDevice;
+
+    /// <summary>Updates window focus state and clears held KBM/pointer state on focus loss to prevent stuck keys.</summary>
+    public void SetWindowFocused(bool isFocused)
+    {
+        if (_isWindowFocused == isFocused) return;
+        _isWindowFocused = isFocused;
+        if (!isFocused)
+        {
+            _heldScancodes.Clear();
+            _altSuppressedScancodes.Clear();
+            _syntheticTapFramesRemaining.Clear();
+            _latchedCodes.Clear();
+            _pendingMouseDx = 0f;
+            _pendingMouseDy = 0f;
+            _pendingWheelDelta = 0f;
+            _mouseButtons = 0;
+            _tuningProcessor.ClearLatches();
+        }
+    }
+
+    /// <summary>Feeds a raw 3-axis IMU gyro velocity sample into the tuning processor.</summary>
+    public void SetGyroSample(HostGyroSample sample) => _tuningProcessor.SetGyroSample(sample);
+
+    /// <summary>Calibrates gyro zero-offset to the latest IMU reading.</summary>
+    public void ResetGyroCalibration() => _tuningProcessor.ResetGyroCalibration();
 
     /// <summary>Returns whether <c>Esc</c> is explicitly bound inside the active <c>perGameModern</c> tier.</summary>
     public bool IsEscapeBoundInPerGameModern() =>
@@ -145,6 +188,8 @@ public sealed class HostInputMapper
             _syntheticTapFramesRemaining.Remove(scancode);
             return;
         }
+        if (!_isWindowFocused) return;
+        _lastActuatedDevice = HostPromptGlyphFamily.Kbm;
         if (!_heldScancodes.Add(scancode)) return;
 
         bool altHeld = _heldScancodes.Contains(HostScancodes.LAlt) || _heldScancodes.Contains(HostScancodes.RAlt);
@@ -208,6 +253,8 @@ public sealed class HostInputMapper
     /// <summary>Accumulates floating-point relative mouse motion and updates mouse button latch state.</summary>
     public void AccumulateMouse(float dx, float dy, int buttons)
     {
+        if (!_isWindowFocused) { _mouseButtons = 0; return; }
+        if (MathF.Abs(dx) > 0.5f || MathF.Abs(dy) > 0.5f || buttons != 0) _lastActuatedDevice = HostPromptGlyphFamily.Kbm;
         _pendingMouseDx += dx; _pendingMouseDy += dy;
         int newlyPressed = buttons & ~_mouseButtons;
         for (int b = 1; b <= 5; b++) if ((newlyPressed & (1 << (b - 1))) != 0 && HostMultiBindRegistry.MouseButtonIndexToBindingCode(b) is int code and > 0) _latchedCodes.Add(code);
@@ -217,6 +264,8 @@ public sealed class HostInputMapper
     /// <summary>Accumulates vertical scroll wheel deltas for the current frame.</summary>
     public void AccumulateMouseWheel(float deltaY)
     {
+        if (!_isWindowFocused) return;
+        if (MathF.Abs(deltaY) > 0.01f) _lastActuatedDevice = HostPromptGlyphFamily.Kbm;
         _pendingWheelDelta += deltaY;
         if (deltaY > 0f) _latchedCodes.Add(HostBindingCodes.WheelUp);
         else if (deltaY < 0f) _latchedCodes.Add(HostBindingCodes.WheelDown);
@@ -228,6 +277,8 @@ public sealed class HostInputMapper
         if (buttonIndex is < 1 or > 5) return;
         int mask = 1 << (buttonIndex - 1);
         if (!isPressed) { _mouseButtons &= ~mask; return; }
+        if (!_isWindowFocused) return;
+        _lastActuatedDevice = HostPromptGlyphFamily.Kbm;
         bool wasDown = (_mouseButtons & mask) != 0;
         _mouseButtons |= mask;
         if (!wasDown && HostMultiBindRegistry.MouseButtonIndexToBindingCode(buttonIndex) is int code and > 0) _latchedCodes.Add(code);
@@ -266,37 +317,49 @@ public sealed class HostInputMapper
         HostGamepadButtons externalButtons = HostGamepadButtons.None,
         float extLeftX = 0f, float extLeftY = 0f, float extRightX = 0f, float extRightY = 0f, float extTrigLeft = 0f, float extTrigRight = 0f)
     {
-        HostGamepadButtons digital = externalButtons, nonGamepadButtons = HostGamepadButtons.None;
-        float lx = extLeftX, ly = extLeftY, rx = extRightX, ry = extRightY, tl = extTrigLeft, tr = extTrigRight;
+        bool allowPadInput = _isWindowFocused || AllowBackgroundControllerInput;
+        HostGamepadButtons digital = allowPadInput ? externalButtons : HostGamepadButtons.None, nonGamepadButtons = HostGamepadButtons.None;
+        float lx = allowPadInput ? extLeftX : 0f, ly = allowPadInput ? extLeftY : 0f, rx = allowPadInput ? extRightX : 0f, ry = allowPadInput ? extRightY : 0f;
+        float tl = allowPadInput ? extTrigLeft : 0f, tr = allowPadInput ? extTrigRight : 0f;
         uint gpMask = 0u; bool gpConnected = false; int touchCount = 0;
-        HostGamepadPortSnapshot[] padPorts = HostInputEvaluationHelper.PollProviders(_providers, ref nonGamepadButtons, ref lx, ref ly, ref rx, ref ry, ref tl, ref tr, ref gpMask, ref gpConnected, ref touchCount);
-        gpMask |= _pendingSyntheticGamepadMask;
+        HostGamepadPortSnapshot[] padPorts = allowPadInput
+            ? HostInputEvaluationHelper.PollProviders(_providers, ref nonGamepadButtons, ref lx, ref ly, ref rx, ref ry, ref tl, ref tr, ref gpMask, ref gpConnected, ref touchCount)
+            : HostInputEvaluationHelper.CreateEmptyPorts();
+        if (allowPadInput) gpMask |= _pendingSyntheticGamepadMask;
         _pendingSyntheticGamepadMask = 0u;
 
-        float wheel = _pendingWheelDelta;
-        IReadOnlySet<int> heldForEval = _altSuppressedScancodes.Count == 0 ? _heldScancodes : BuildUnsuppressedHeld();
-        Bindings.EvaluateFrame(heldForEval, _latchedCodes, _mouseButtons, wheel, gpMask, isolateMenuDpad: IsMenuOpen);
+        if (gpMask != 0u || MathF.Abs(lx) >= 0.35f || MathF.Abs(ly) >= 0.35f || MathF.Abs(rx) >= 0.35f || MathF.Abs(ry) >= 0.35f || tl >= 0.4f || tr >= 0.4f)
+            _lastActuatedDevice = HostInputEvaluationHelper.ResolveGamepadFamily(_providers);
+
+        float wheel = _isWindowFocused ? _pendingWheelDelta : 0f;
+        IReadOnlySet<int> heldForEval = !_isWindowFocused ? HostInputEvaluationHelper.EmptySet : (_altSuppressedScancodes.Count == 0 ? _heldScancodes : BuildUnsuppressedHeld());
+        Bindings.EvaluateFrame(heldForEval, _latchedCodes, _isWindowFocused ? _mouseButtons : 0, wheel, gpMask, isolateMenuDpad: IsMenuOpen);
         HostInputEvaluationHelper.ApplyEvaluatedActions(Bindings, ref digital, ref lx, ref ly, ref rx, ref ry, ref tl, ref tr, gpMask);
-        digital |= nonGamepadButtons;
+        if (allowPadInput) digital |= nonGamepadButtons;
         if (IsMenuOpen) HostInputEvaluationHelper.ApplyMenuNavigationIsolation(ref digital, gpMask, padPorts, lx, ly, heldForEval, _latchedCodes);
 
-        HostHotkeyFlags actionHotkeys = HostActions.EvaluateHotkeys(heldForEval, _latchedCodes, _mouseButtons, wheel, gpMask, MenuControllerChord, out bool actionFfHeld);
-        bool unboundTabHeld = heldForEval.Contains(HostScancodes.Tab) && !Bindings.IsCodeBound(HostScancodes.Tab) && !HostActions.IsCodeBound(HostScancodes.Tab);
+        HostHotkeyFlags actionHotkeys = HostActions.EvaluateHotkeys(heldForEval, _latchedCodes, _isWindowFocused ? _mouseButtons : 0, wheel, gpMask, MenuControllerChord, out bool actionFfHeld);
+        bool unboundTabHeld = _isWindowFocused && heldForEval.Contains(HostScancodes.Tab) && !Bindings.IsCodeBound(HostScancodes.Tab) && !HostActions.IsCodeBound(HostScancodes.Tab);
         uint hotkeys = _pendingHotkeys | (uint)actionHotkeys;
         if (Bindings.IsActionJustPressed("cutsceneSkip")) hotkeys |= (uint)HostHotkeyFlags.CutsceneSkip;
         bool fastForwardHeld = IsFastForwardToggled || actionFfHeld || unboundTabHeld || Bindings.IsActionActive("fastForward");
         bool cutsceneSkipPressed = (hotkeys & (uint)HostHotkeyFlags.CutsceneSkip) != 0;
 
         float sens = (float)MouseSensitivity;
-        float mdx = _pendingMouseDx * sens, mdy = _pendingMouseDy * sens;
+        float mdx = _isWindowFocused ? _pendingMouseDx * sens : 0f;
+        float mdy = _isWindowFocused ? _pendingMouseDy * sens : 0f;
         _pendingHotkeys = 0; _pendingMouseDx = 0f; _pendingMouseDy = 0f; _pendingWheelDelta = 0f;
         _latchedCodes.Clear();
         AdvanceSyntheticTapAutoRelease();
 
+        bool pausedByFocusLoss = !_isWindowFocused && ShouldPauseOnFocusLoss;
+        _tuningProcessor.ApplyFrameTuning(_controlTiers.InputTuning, _isWindowFocused && !IsMenuOpen, ref digital, ref lx, ref ly, ref rx, ref ry, tl, ref mdx, ref mdy, out float gyroDx, out float gyroDy);
+
         return new HostInputFrame(
             ++_frameSequence, digital, Math.Clamp(lx, -1f, 1f), Math.Clamp(ly, -1f, 1f), Math.Clamp(rx, -1f, 1f), Math.Clamp(ry, -1f, 1f),
-            Math.Clamp(tl, 0f, 1f), Math.Clamp(tr, 0f, 1f), mdx, mdy, _mouseButtons, hotkeys, HostInputSchemas.ToShortCode(_activeSchema),
-            wheel, gpMask, gpConnected, touchCount, padPorts, _pointerContentX, _pointerContentY, _isPointerInsideContent, fastForwardHeld, cutsceneSkipPressed);
+            Math.Clamp(tl, 0f, 1f), Math.Clamp(tr, 0f, 1f), mdx, mdy, _isWindowFocused ? _mouseButtons : 0, hotkeys, HostInputSchemas.ToShortCode(_activeSchema),
+            wheel, gpMask, gpConnected, touchCount, padPorts, _pointerContentX, _pointerContentY, _isPointerInsideContent, fastForwardHeld, cutsceneSkipPressed,
+            gyroDx, gyroDy, pausedByFocusLoss, _lastActuatedDevice);
     }
 
     /// <summary>Maps a textual key name (e.g., <c>"F5"</c>, <c>"Grave"</c>, <c>"Enter"</c>) to an SDL3 scancode.</summary>

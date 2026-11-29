@@ -35,3 +35,7 @@ ehthumbs.db
 # Canonical user ROM/disc preload directories
 **/data/rom/
 data/rom/
+.beta.manifest.local.json
+*.local.json
+*.local.env
+.beta.env

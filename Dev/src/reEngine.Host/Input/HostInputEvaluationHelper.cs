@@ -10,6 +10,32 @@ namespace reEngine.Host.Input;
 internal static class HostInputEvaluationHelper
 {
     private const float MenuStickThreshold = 0.50f;
+    public static readonly IReadOnlySet<int> EmptySet = new HashSet<int>();
+
+    public static HostGamepadPortSnapshot[] CreateEmptyPorts()
+    {
+        var padPorts = new HostGamepadPortSnapshot[Sdl3GamepadProvider.MaxPorts];
+        for (int i = 0; i < padPorts.Length; i++)
+            padPorts[i] = new HostGamepadPortSnapshot(i, false, HostGamepadButtons.None, 0f, 0f, 0f, 0f, 0f, 0f, 0u);
+        return padPorts;
+    }
+
+    public static HostPromptGlyphFamily ResolveGamepadFamily(IReadOnlyList<IHostInputProvider> providers)
+    {
+        foreach (IHostInputProvider provider in providers)
+        {
+            if (provider is Sdl3GamepadProvider sdl && sdl.IsConnected)
+            {
+                string fam = sdl.DeviceFamily;
+                if (fam.Contains("DualSense", StringComparison.OrdinalIgnoreCase) || fam.Contains("DualShock", StringComparison.OrdinalIgnoreCase)) return HostPromptGlyphFamily.PlayStation;
+                if (fam.Contains("Switch", StringComparison.OrdinalIgnoreCase) || fam.Contains("Nintendo", StringComparison.OrdinalIgnoreCase)) return HostPromptGlyphFamily.Nintendo;
+                if (fam.Contains("Steam", StringComparison.OrdinalIgnoreCase)) return HostPromptGlyphFamily.SteamDeck;
+                if (fam.Contains("Xbox", StringComparison.OrdinalIgnoreCase)) return HostPromptGlyphFamily.Xbox;
+                return HostPromptGlyphFamily.Generic;
+            }
+        }
+        return HostPromptGlyphFamily.Generic;
+    }
 
     private static readonly (string ActionId, HostGamepadButtons Button)[] ButtonActions =
     [

@@ -47,7 +47,7 @@ public enum HostRenderBackendKind
 }
 
 /// <summary>
-/// Canonical host overlay tabs exposed in the <c>F1</c> slide-over settings drawer.
+/// Canonical host overlay tabs exposed in the <c>F1</c> slide-over drawer and 10-rail menu.
 /// </summary>
 public enum HostDrawerTabId
 {
@@ -56,7 +56,11 @@ public enum HostDrawerTabId
     Keybinds = 2,
     System = 3,
     DiscMedia = 4,
-    Audio = 5
+    Audio = 5,
+    QuickActions = 6,
+    Accessibility = 7,
+    PacksAndMods = 8,
+    ManualNotebook = 9
 }
 
 /// <summary>
@@ -87,7 +91,11 @@ public readonly struct HostInputFrame
         float pointerContentY = -1f,
         bool isPointerInsideContent = false,
         bool isFastForwardHeld = false,
-        bool isCutsceneSkipPressed = false)
+        bool isCutsceneSkipPressed = false,
+        float gyroDeltaX = 0f,
+        float gyroDeltaY = 0f,
+        bool isGameplayPausedByFocusLoss = false,
+        HostPromptGlyphFamily activePromptDevice = HostPromptGlyphFamily.Kbm)
     {
         FrameSequence = frameSequence;
         DigitalButtons = digitalButtons;
@@ -112,6 +120,10 @@ public readonly struct HostInputFrame
         IsPointerInsideContent = isPointerInsideContent;
         IsFastForwardHeld = isFastForwardHeld;
         IsCutsceneSkipPressed = isCutsceneSkipPressed;
+        GyroDeltaX = gyroDeltaX;
+        GyroDeltaY = gyroDeltaY;
+        IsGameplayPausedByFocusLoss = isGameplayPausedByFocusLoss;
+        ActivePromptDevice = activePromptDevice;
     }
 
     public long FrameSequence { get; }
@@ -137,6 +149,10 @@ public readonly struct HostInputFrame
     public bool IsPointerInsideContent { get; }
     public bool IsFastForwardHeld { get; }
     public bool IsCutsceneSkipPressed { get; }
+    public float GyroDeltaX { get; }
+    public float GyroDeltaY { get; }
+    public bool IsGameplayPausedByFocusLoss { get; }
+    public HostPromptGlyphFamily ActivePromptDevice { get; }
 }
 
 /// <summary>
@@ -257,6 +273,21 @@ public sealed record HostSessionOptions
     public bool PreferExplicitBackend { get; init; }
     public bool PreferExplicitScale { get; init; }
     public bool PreferExplicitAspectRatio { get; init; }
+    public bool ShouldPauseOnFocusLoss { get; init; }
+    public bool AllowBackgroundControllerInput { get; init; }
+    public HostPromptGlyphMode PromptGlyphMode { get; init; } = HostPromptGlyphMode.Auto;
+    public bool IsFastTextEnabled { get; init; }
+    public bool IsFlashReductionEnabled { get; init; }
+    public HostColorblindMode ColorblindMode { get; init; } = HostColorblindMode.None;
+    public bool IsSubtitlesEnabled { get; init; }
+    public HostInputTuningProfile? InputTuning { get; init; }
+    public IHostPromptGlyphProvider? PromptGlyphProvider { get; init; }
+    public bool? InvertLookY { get; init; }
+    public bool? PauseOnFocusLossOverride { get; init; }
+    public bool? AllowBackgroundControllerInputOverride { get; init; }
+    public bool? FastTextOverride { get; init; }
+    public bool? FlashReductionOverride { get; init; }
+    public bool? SubtitlesOverride { get; init; }
 }
 
 /// <summary>

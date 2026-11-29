@@ -150,7 +150,7 @@ Copy-Item (Join-Path $devDir "scripts\interactive\*.bat") $stageInteractive -For
 Get-ChildItem $stageDir -Include *.pdb, *.xml -Recurse -File | Remove-Item -Force
 Assert-BinaryPurity (Join-Path $stageApp "reEngine.Core.dll") @("Foundation.Automation", "System.Windows.Forms", "Foundation.UI")
 Assert-BinaryPurity (Join-Path $stageApp "reEngine.Host.dll") @("Foundation.Automation", "System.Windows.Forms", "Foundation.UI")
-Assert-BinaryPurity (Join-Path $stageApp "reEngine.dll") @("Foundation.Automation", "Foundation.UI")
+Assert-BinaryPurity (Join-Path $stageApp "reEngine.dll") @("Foundation.Automation", "System.Windows.Forms", "Foundation.UI")
 
 Invoke-Sign (Join-Path $stageApp "reEngine.exe")
 Invoke-Sign (Join-Path $stageDir "reEngine.exe")
@@ -178,9 +178,9 @@ $instOut = Join-Path $workTemp "installer_out"
 if ($LASTEXITCODE -ne 0) { throw "publish reEngine.Installer failed ($LASTEXITCODE)" }
 $builtInstaller = Get-ChildItem $instOut -Filter *.exe | Select-Object -First 1
 if (-not $builtInstaller) { throw "No installer EXE generated under $instOut" }
-Assert-BinaryPurity $builtInstaller.FullName @("Foundation.Automation", "Foundation.UI")
+    Assert-BinaryPurity $builtInstaller.FullName @("Foundation.Automation", "System.Windows.Forms", "Foundation.UI")
 $installerBinDll = Join-Path $devDir "src\reEngine.Installer\bin\Release\net8.0-windows\win-x64\reEngine.Installer.dll"
-if (Test-Path $installerBinDll) { Assert-BinaryPurity $installerBinDll @("Foundation.Automation", "Foundation.UI") }
+if (Test-Path $installerBinDll) { Assert-BinaryPurity $installerBinDll @("Foundation.Automation", "System.Windows.Forms", "Foundation.UI") }
 
 Write-Host "[4/6] Assembling 7-file Releases\v$Version (+ Portable ZIP) and NTFS-hardlinked Releases\Latest..."
 $releasesDir = Join-Path $root "Releases"
@@ -200,12 +200,12 @@ Assert-FailClosedAutomation $installerPath
 $rawNotes = (@'
 # reEngine — Release v__VER__
 
-Clean-room static recompilation suite router, unified 5-backend `reEngine.Host` runtime, interactive `.decomp` Bring-Up runner, and side-by-side platform engine manager.
+Zero-WinForms SDL3 Suite Manager & 5-backend `reEngine.Host` runtime with focus isolation, extended R07 input tuning, dynamic device prompt glyphs, accessibility passes, and a 10-rail Two-Column Deep Slate overlay menu.
 
 ## Highlights (`v__VER__`)
-- **Scaled Host Overlays, Full Clear Tab Titles & Controller Navigation:** Introduces legible default `~1.45x` overlay text with live `uiTextScale` (`0.75x–2.0x`), full unclipped tab titles (`Video`, `Audio`, `Controls`, `Keybinds`, `System`, `Media`), dynamic drawer sizing & wheel/button scrolling, `8x` resolution scale, `Framerate Mode` (`Original` / `Enhanced`) with `30..240` / `Max` target FPS, right-click resets for Aspect Ratio and Overscan Crop, `[ORIG]`/`[ENH]`/`[MAX]` + `[FF Nx]` F3 telemetry badges, streamer `Clean-Capture Mode`, and 100% gamepad focus navigation across the drawer and Media Gate.
-- **Expressive Controls, Rebindable Host Actions, Relative Mouse & Non-Quitting `Esc`:** Replaces raw preset jargon with expressive profile names (`Modern PC (Per-Action)`, `Game 1:1`, `Global 1:1`), adds `Modern WASD + Mouse` relative mouse capture/release with a `Mouse Sensitivity` stepper, customizable `Menu Controller Chord` (`L3+R3`, `Select+Start`, `Guide`, `None`), 8 rebindable host actions with cross-tier conflict checks, unbound-`Tab` fast-forward hold, 4-step non-quitting `Esc` precedence, a dedicated `System -> Quit Game` control, and idle-safe `settings.controls.json` persistence.
-- **Full-Screen Glass Media Gate, Responsive AOT Progress Overlay & Engine Precedence:** Upgrades the clean-room Media Gate with `Drag & Drop Zone`, native Windows pickers, and quiet-idle `Launch Demo / Test Cart`; adds a responsive `"Preparing Native Module..."` AOT progress screen; enforces per-module then per-engine pin precedence with `incompatibleEngineVersions` rules and prompt-first crash fallback + pre-crash save/checkpoint discovery; unifies `--rom`, `--disc`, `--demo-cart`, `--window`, `--overscan`, `--fps-mode`, `--open-settings`, `--show-fps`, `--force-zero-rwx`, `--fast-forward`, `--ui-text-scale`, optional-value `--require-backend [<id>]`; and attaches a wait-only Win32 Job Object guard when synchronous launch waits are active.
+- **Early `reEngine.App` & `reEngine.Installer` SDL3 / Win32 Cutover:** Migrates `reEngine.Installer` onto `Foundation.Installer v0.6.0` pure Win32 wizard controls and cuts `reEngine.App` over to a WinForms-free SDL3 Manager window + `IHostDialogService`, verified with zero `System.Windows.Forms` / `Foundation.UI` references in Release binaries.
+- **Focus Isolation & Extended Input Tuning:** Strictly isolates unfocused keyboard/mouse input (`shouldPauseOnFocusLoss`, `allowBackgroundControllerInput`), adds radial deadzones, stick curves (`linear` / `exponential` / `smoothS`), stick swap, `mouseSensitivityY`, Hold/Toggle latches, deterministic Turbo pulsing, and 3D IMU gyro aim routing, plus symmetrical `v0.7.0` CLI flags.
+- **Dynamic Prompt Glyphs, Accessibility Passes & 10-Rail Two-Column Overlay:** Auto-detects the most recently actuated device (`KBM`, `Xbox`, `PlayStation`, `Nintendo`, `Steam Deck`, `Generic`) for crisp live prompt hints, adds `deuteranopia` / `protanopia` / `tritanopia` daltonization & luminance flash reduction passes, and upgrades the `F1` drawer into a 10-rail Two-Column Deep Slate menu with a pinned `Quit Game` action.
 '@).Replace('__VER__', $Version)
 
 $docMap = [ordered]@{

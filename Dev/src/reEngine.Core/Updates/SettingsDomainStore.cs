@@ -32,7 +32,8 @@ public sealed class SettingsDomainStore : IReEngineSettingsStore
         "isFullscreen", "displayMode", "monitorIndex", "isVsyncEnabled", "targetFps", "backgroundFpsCap",
         "isFastForwardEnabled", "isHdTexturePackEnabled", "hudAnchorMode", "videoFilterMode",
         "isTrueColor24BitEnabled", "isDitheringEnabled", "screenshotCaptureMode",
-        "frameRateMode", "uiTextScale", "isFpsOverlayEnabled", "isCleanCaptureModeEnabled"
+        "frameRateMode", "uiTextScale", "isFpsOverlayEnabled", "isCleanCaptureModeEnabled",
+        "colorblindMode", "isFlashReductionEnabled"
     };
 
     private static readonly HashSet<string> AudioDomainKeys = new(StringComparer.OrdinalIgnoreCase)
@@ -248,6 +249,7 @@ public sealed class SettingsDomainStore : IReEngineSettingsStore
         core.SchemaVersion = Math.Max(2, core.SchemaVersion); core.AppId = "reengine"; core.Domain = "core";
         core.UpdatedAtUtc = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ"); core.PreferredResolutionScale = null;
         core.FastForwardMultiplier = double.IsFinite(core.FastForwardMultiplier) && core.FastForwardMultiplier > 0 ? Math.Clamp(core.FastForwardMultiplier, 2.0, 4.0) : 2.0;
+        core.PromptGlyphMode = NormalizePromptGlyphMode(core.PromptGlyphMode);
         ExecutionTierPolicy.EnforcePersistenceInvariants(core);
     }
 
@@ -261,7 +263,27 @@ public sealed class SettingsDomainStore : IReEngineSettingsStore
         video.DisplayMode = video.IsFullscreen ? (string.Equals(video.DisplayMode?.Trim(), "exclusiveFullscreen", StringComparison.OrdinalIgnoreCase) ? "exclusiveFullscreen" : "borderlessFullscreen") : "windowed";
         video.FrameRateMode = string.Equals(video.FrameRateMode?.Trim(), "original", StringComparison.OrdinalIgnoreCase) ? "original" : "enhanced";
         video.UiTextScale = double.IsFinite(video.UiTextScale) && video.UiTextScale > 0.0 ? Math.Clamp(Math.Round(video.UiTextScale, 2), 0.75, 2.0) : 1.0;
+        video.ColorblindMode = NormalizeColorblindMode(video.ColorblindMode);
     }
+
+    private static string NormalizePromptGlyphMode(string? raw) => raw?.Trim().ToLowerInvariant() switch
+    {
+        "kbm" or "keyboard" => "kbm",
+        "xbox" => "xbox",
+        "playstation" or "ps" or "dualsense" or "dualshock" => "playstation",
+        "nintendo" or "switch" => "nintendo",
+        "steamdeck" or "deck" => "steamDeck",
+        "generic" => "generic",
+        _ => "auto"
+    };
+
+    private static string NormalizeColorblindMode(string? raw) => raw?.Trim().ToLowerInvariant() switch
+    {
+        "deuteranopia" => "deuteranopia",
+        "protanopia" => "protanopia",
+        "tritanopia" => "tritanopia",
+        _ => "none"
+    };
 
     private static void ApplyAudioInvariants(ReEngineAudioSettings audio)
     {

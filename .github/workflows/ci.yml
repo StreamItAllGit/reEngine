@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+    env:
+      APP_ISOLATED_TEST: "1"
+      FOUNDATION_SUPPRESS_MODALS: "1"
+      DOTNET_NOLOGO: "1"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Restore solution
+        run: dotnet restore Dev/reEngine.slnx
+
+      - name: Build Release & Debug+Automation (Zero Warnings)
+        run: |
+          dotnet build Dev/reEngine.slnx -c Release --no-restore /warnaserror
+          dotnet build Dev/reEngine.slnx -c Debug -p:ReEngineTestAutomation=true --no-restore /warnaserror
+
+      - name: Run xUnit Test Suite (Release)
+        run: dotnet test Dev/reEngine.slnx -c Release --no-build --verbosity normal

@@ -21,16 +21,21 @@ public sealed class HostVideoFilterPipeline
         15,  7, 13,  5
     ];
 
+    private readonly HostAccessibilityFilterPass _accessibilityPass = new();
     private byte[] _quantScratch = Array.Empty<byte>();
     private byte[] _edgeScratch = Array.Empty<byte>();
     private byte[] _outputScratch = Array.Empty<byte>();
+    private byte[] _accessScratch = Array.Empty<byte>();
 
     /// <summary>Returns whether the current filter and color flags permit zero-copy fast-path presentation.</summary>
     public static bool IsZeroCopyFastPath(
         HostVideoFilterMode filterMode,
         bool isTrueColor24BitEnabled,
-        bool isDitheringEnabled) =>
-        filterMode == HostVideoFilterMode.Nearest && isTrueColor24BitEnabled && !isDitheringEnabled;
+        bool isDitheringEnabled,
+        HostColorblindMode colorblindMode = HostColorblindMode.None,
+        bool isFlashReductionEnabled = false) =>
+        filterMode == HostVideoFilterMode.Nearest && isTrueColor24BitEnabled && !isDitheringEnabled &&
+        !HostAccessibilityFilterPass.RequiresProcessing(colorblindMode, isFlashReductionEnabled);
 
     internal static (int TargetW, int TargetH) ResolveTargetSize(
         HostVideoFilterMode mode, bool trueColor24, bool dither, int resolutionScale, int contentW, int contentH, HostViewportRect contentDest)
@@ -146,6 +151,35 @@ public sealed class HostVideoFilterPipeline
         outWidth = dstW;
         outHeight = dstH;
         return dst;
+    }
+
+    /// <summary>
+    /// Runs standard video filtering followed optionally by colorblind/flash-reduction accessibility passes
+    /// while preserving zero-copy fast-path when accessibility filters are off.
+    /// </summary>
+    public ReadOnlySpan<byte> ProcessWithAccessibility(
+        ReadOnlySpan<byte> srcRgba,
+        int srcWidth,
+        int srcHeight,
+        int targetWidth,
+        int targetHeight,
+        HostVideoFilterMode filterMode,
+        bool isTrueColor24BitEnabled,
+        bool isDitheringEnabled,
+        int frameIndex,
+        HostColorblindMode colorblindMode,
+        bool isFlashReductionEnabled,
+        out int outWidth,
+        out int outHeight)
+    {
+        ReadOnlySpan<byte> baseOut = Process(srcRgba, srcWidth, srcHeight, targetWidth, targetHeight, filterMode, isTrueColor24BitEnabled, isDitheringEnabled, frameIndex, out outWidth, out outHeight);
+        if (baseOut.IsEmpty || !HostAccessibilityFilterPass.RequiresProcessing(colorblindMode, isFlashReductionEnabled))
+            return baseOut;
+
+        int needed = checked(outWidth * outHeight * 4);
+        EnsureBuffer(ref _accessScratch, needed);
+        _accessibilityPass.Apply(baseOut, _accessScratch.AsSpan(0, needed), checked(outWidth * outHeight), colorblindMode, isFlashReductionEnabled);
+        return _accessScratch.AsSpan(0, needed);
     }
 
     /// <summary>Applies color quantization/dithering and the requested spatial filter directly into caller-provided <paramref name="dstRgba"/>.</summary>

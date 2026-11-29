@@ -139,6 +139,15 @@ internal sealed class HostSessionOverlayAndSettingsHelper
             IsFastForwardEnabled = options.IsFastForwardEnabled || vid.IsFastForwardEnabled,
             IsHdTexturePackEnabled = options.IsHdTexturePackEnabled || vid.IsHdTexturePackEnabled,
             ShouldEnableRuntimeLogs = options.ShouldEnableRuntimeLogs || _settingsBundle.Core.ShouldEnableRuntimeLogs,
+            ShouldPauseOnFocusLoss = options.PauseOnFocusLossOverride ?? (options.ShouldPauseOnFocusLoss || _settingsBundle.Core.ShouldPauseOnFocusLoss),
+            AllowBackgroundControllerInput = options.AllowBackgroundControllerInputOverride ?? (options.AllowBackgroundControllerInput || _settingsBundle.Core.AllowBackgroundControllerInput),
+            PromptGlyphMode = options.PromptGlyphMode != HostPromptGlyphMode.Auto
+                ? options.PromptGlyphMode
+                : HostPromptGlyphModeCodec.Parse(_settingsBundle.Core.PromptGlyphMode),
+            IsFastTextEnabled = options.FastTextOverride ?? (options.IsFastTextEnabled || _settingsBundle.Core.IsFastTextEnabled),
+            IsFlashReductionEnabled = options.FlashReductionOverride ?? (options.IsFlashReductionEnabled || v.IsFlashReductionEnabled),
+            ColorblindMode = options.ColorblindMode != HostColorblindMode.None ? options.ColorblindMode : v.ColorblindMode,
+            IsSubtitlesEnabled = options.SubtitlesOverride ?? (options.IsSubtitlesEnabled || _settingsBundle.Core.IsSubtitlesEnabled),
             AudioDriverOverride = options.AudioDriverOverride ?? _settingsBundle.Audio.AudioDriver,
             AudioSettings = options.AudioSettings ?? a,
             ExecutionResilience = resilience,
@@ -222,8 +231,17 @@ internal sealed class HostSessionOverlayAndSettingsHelper
             FrameRateMode = drawer.FrameRateMode,
             UiTextScale = drawer.UiTextScale,
             IsFpsOverlayEnabled = drawer.IsFpsOverlayVisible,
-            IsCleanCaptureModeEnabled = drawer.IsCleanCaptureModeEnabled
+            IsCleanCaptureModeEnabled = drawer.IsCleanCaptureModeEnabled,
+            ColorblindMode = drawer.ColorblindMode,
+            IsFlashReductionEnabled = drawer.IsFlashReductionEnabled
         };
+
+        _settingsBundle.Core.ShouldPauseOnFocusLoss = drawer.ShouldPauseOnFocusLoss;
+        _settingsBundle.Core.AllowBackgroundControllerInput = drawer.AllowBackgroundControllerInput;
+        _settingsBundle.Core.PromptGlyphMode = HostPromptGlyphModeCodec.ToCanonicalId(drawer.PromptGlyphMode);
+        _settingsBundle.Core.IsFastTextEnabled = drawer.IsFastTextEnabled;
+        _settingsBundle.Core.IsFlashReductionEnabled = drawer.IsFlashReductionEnabled;
+        _settingsBundle.Core.IsSubtitlesEnabled = drawer.IsSubtitlesEnabled;
 
         _settingsStore.ApplyHostChanges(
             _settingsBundle,
@@ -248,6 +266,6 @@ internal sealed class HostSessionOverlayAndSettingsHelper
         HostAudioMixerSettings a = d.AudioSettings;
         return string.Create(
             CultureInfo.InvariantCulture,
-            $"{bk}|{d.ResolutionScale}|{d.AspectRatioMode}|{d.OverscanCropPx}|{d.IsFullscreen}|{dm}|{d.IsVsyncEnabled}|{d.TargetFps}|{d.FrameRateMode}|{d.HudAnchorMode}|{d.VideoFilterMode}|{d.IsTrueColor24BitEnabled}|{d.IsDitheringEnabled}|{d.ScreenshotCaptureMode}|{d.UiTextScale:F2}|{d.IsFpsOverlayVisible}|{d.IsCleanCaptureModeEnabled}|{d.IsFastForwardEnabled}|{d.FastForwardMultiplier:F2}|{d.IsHdTexturePackEnabled}|{d.ShouldEnableRuntimeLogs}|{d.ActiveResilience.ShouldPreloadMediaToRam}|{d.ActiveResilience.IsFastBootEnabled}|{a.AudioOutputDevice}|{a.MasterVolume:F3}|{a.IsAudioMuted}|{a.BgmVolume:F3}|{a.SfxVolume:F3}|{a.VoiceVolume:F3}|{a.ShouldMuteOnFocusLoss}|{a.AudioLowPassHz}|{a.AudioHighPassHz}|{a.AudioStereoWidthPercent:F1}|{a.ResamplingMode}|{a.FastForwardAudioMode}");
+            $"{bk}|{d.ResolutionScale}|{d.AspectRatioMode}|{d.OverscanCropPx}|{d.IsFullscreen}|{dm}|{d.IsVsyncEnabled}|{d.TargetFps}|{d.FrameRateMode}|{d.HudAnchorMode}|{d.VideoFilterMode}|{d.IsTrueColor24BitEnabled}|{d.IsDitheringEnabled}|{d.ScreenshotCaptureMode}|{d.UiTextScale:F2}|{d.IsFpsOverlayVisible}|{d.IsCleanCaptureModeEnabled}|{d.IsFastForwardEnabled}|{d.FastForwardMultiplier:F2}|{d.IsHdTexturePackEnabled}|{d.ShouldEnableRuntimeLogs}|{d.ActiveResilience.ShouldPreloadMediaToRam}|{d.ActiveResilience.IsFastBootEnabled}|{d.ShouldPauseOnFocusLoss}|{d.AllowBackgroundControllerInput}|{d.PromptGlyphMode}|{d.IsFastTextEnabled}|{d.IsFlashReductionEnabled}|{d.ColorblindMode}|{d.IsSubtitlesEnabled}|{a.AudioOutputDevice}|{a.MasterVolume:F3}|{a.IsAudioMuted}|{a.BgmVolume:F3}|{a.SfxVolume:F3}|{a.VoiceVolume:F3}|{a.ShouldMuteOnFocusLoss}|{a.AudioLowPassHz}|{a.AudioHighPassHz}|{a.AudioStereoWidthPercent:F1}|{a.ResamplingMode}|{a.FastForwardAudioMode}");
     }
 }

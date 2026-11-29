@@ -177,23 +177,20 @@ public sealed class SyncWaitShutdownAndDecompUiTests : IDisposable
         Assert.True(Program.ShouldOpenInteractiveDecompUi(new RecompLaunchOptions(), appEnv, true, explicitWindow: true, false));
         Assert.True(Program.ShouldOpenInteractiveDecompUi(new RecompLaunchOptions(), appEnv, true, explicitWindow: true, isOutputRedirected: true));
 
-        Exception? staEx = null;
-        var thread = new Thread(() =>
-        {
-            try
-            {
-                using var shelf = new BringUpShelfPanel();
-                var manifest = new DecompPackageManifest { ModuleId = "demo-mod", Title = "Demo Mod", EngineId = "reStation", TargetDecompTier = "D4" };
-                shelf.SetLoadedDecomp(Path.Combine(_tempRoot, "demo.decomp"), manifest, "disc.cue", "Ready");
-                Assert.Equal("D4", shelf.SelectedStage);
-                Assert.True(shelf.RunStageButton.Enabled);
-                Assert.True(shelf.LocateMediaButton.Enabled);
-            }
-            catch (Exception ex) { staEx = ex; }
-        });
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.Start();
-        thread.Join();
-        if (staEx is not null) throw staEx;
+        string decompFile = Path.Combine(_tempRoot, "demo.decomp");
+        File.WriteAllText(decompFile, """{"schemaVersion":1,"moduleId":"demo-mod","title":"Demo Mod","engineId":"reStation","targetDecompTier":"D4"}""");
+        string engDir = Path.Combine(_tempRoot, "engines");
+        Directory.CreateDirectory(engDir);
+        var state = new ReEngineSdlManagerState(
+            appEnv, engDir, new UpdateCoordinator(appEnv.DataDirectory, appEnv.ConfigFilePath),
+            new reEngine.Core.Associations.VirtualRegistryAssociationStore(_tempRoot, _tempRoot),
+            (_, _) => { }, _tempRoot, initialDecompPath: decompFile);
+        Assert.Equal(ManagerShelfKind.BringUp, state.ActiveShelf);
+        Assert.Equal("D4", state.SelectedDecompStage);
+
+        var canvas = new PixelOverlayCanvas(1280, 720);
+        IReadOnlyList<reEngine.Host.Contracts.HostWidgetBounds> widgets = SdlManagerShelfRenderers.Render(canvas, state);
+        Assert.Contains(widgets, w => w.ControlId == "Btn_RunStage" && w.IsVisible);
+        Assert.Contains(widgets, w => w.ControlId == "Btn_LocateMedia" && w.IsVisible);
     }
 }

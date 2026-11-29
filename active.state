@@ -7,18 +7,18 @@
   "containerTier": "Tier A (4-Folder)",
   "ecosystemTier": "Tier1_Infrastructure",
   "appArchetype": "ENGINE",
-  "version": "0.6.2",
-  "activeMilestone": "0.7.0",
+  "version": "0.7.0",
+  "activeMilestone": "0.8.0",
   "goalMajorVersion": "1.0.0",
-  "stateChangedDate": "2026-11-23",
-  "lastVersionDate": "2026-11-23",
+  "stateChangedDate": "2026-11-29",
+  "lastVersionDate": "2026-11-29",
   "productionSubpath": null,
   "supersededBy": null,
   "tasklistDetailLevel": 3,
-  "openTaskCount": 15,
-  "completedTaskCount": 68,
+  "openTaskCount": 14,
+  "completedTaskCount": 69,
   "projectLead": "Stream",
-  "openReportCount": 3,
+  "openReportCount": 1,
   "isPublicRepo": true,
   "requireHumanReviewBeforePush": false,
   "discordPost": {
@@ -38,6 +38,6 @@
     "isInspecterVerified": true,
     "isTessaSynced": true
   },
-  "notes": "Shipped v0.6.2 (PATCH+1 pre-launch host parity: 152/152 Release tests across 29 suites with 0 warnings, audit_installer.ps1 0 findings, HostSessionOverlayAndSettingsHelper live SetAotCompileState/SetMediaGateState/UpdateDrawerDescriptor, HostSessionOptions InitialAotCompileState/InitialMediaGateError/SettingsDataDirectory/PreferExplicit*, HostSettingsStore startup hydration + F1 dirty-save persistence across settings/video/audio skipped in Safe Mode, FirstRunMediaGateView.AcceptPickedPath error banner propagation, invariant-width 0px-jitter F3HudOverlayView, and HostInputMapper 2-frame deferred non-hotkey synthetic tap auto-release). Next milestone: v0.7.0 (Dynamic Prompts, Accessibility, 10-Rail Two-Column Menu & Early reEngine.App SDL3 Cutover).",
-  "updatedAtUtc": "2026-11-28T20:21:00.000Z"
+  "notes": "Verified v0.7.0 (Foundation v0.6.0 SDK sync, pure Win32 reEngine.Installer WizardControl.RunDialog(), early reEngine.App SDL3 Manager cutover + IHostDialogService with zero WinForms/Foundation.UI in Release, focus isolation + R07 input tuning 12.0x faster, IHostPromptGlyphProvider dynamic device prompts, SIMD/fixed-point colorblind daltonization + temporal flash reduction 8.2x faster, 10-rail Two-Column Deep Slate F1 overlay + pinned Quit Game, symmetrical v0.7.0 CLI routing, .github/workflows/ci.yml + README.md SEO refresh, CHARTER.md, 163/163 Release & Debug+Automation tests across 32 suites with 0 warnings, Stage2V070Probes E2E PASS). Next milestone: v0.8.0 (Profiles, Save & Password Vaults, Quick-Save 1-Step Undo, Multi-Disc Virtual Volume & Dual-Installer).",
+  "updatedAtUtc": "2026-11-29T17:50:00.000Z"
 }

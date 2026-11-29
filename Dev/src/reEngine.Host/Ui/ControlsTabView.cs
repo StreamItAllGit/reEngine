@@ -153,6 +153,9 @@ public sealed class ControlsTabView
         }));
 
         AppendControlOptions(layout, controlOptions, controls);
+        var tuningActions = new List<(string ControlId, Func<HostInputMapper, IHostSessionEventCallbacks?, bool> OnActivate)>();
+        ControlsTuningSubView.AppendTuningRows(layout, controls, tuningActions, view, view?.InputTuning ?? mapperInputFallback(tierStore), view?.PromptGlyphMode ?? tierStore?.PromptGlyphMode ?? HostPromptGlyphMode.Auto);
+        foreach ((string cid, var act) in tuningActions) _actions.Add(new(cid, Rectangle.Empty, act));
         if (view is not null) HostDrawerScrollLayout.AppendExtraRows(layout, HostDrawerTabId.Controls, extraRows, view, controls);
 
         ContentBottomY = layout.Render(canvas, "CONTROLS & INPUT", "Controls", ref scrollOffset, out maxScroll, controls, d => view?.ScrollActiveTab(d));
@@ -282,6 +285,9 @@ public sealed class ControlsTabView
         _selectedChoices[opt.OptionId] = initial;
         return initial;
     }
+
+    private static HostInputTuningProfile mapperInputFallback(HostControlTierStore? tierStore) =>
+        tierStore?.InputTuning ?? new HostInputTuningProfile();
 
     private string CycleOption(HostControlOptionDescriptor opt)
     {

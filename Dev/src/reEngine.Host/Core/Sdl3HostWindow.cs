@@ -242,8 +242,14 @@ internal sealed unsafe class Sdl3HostWindow : IDisposable
                 case Sdl3Native.EventQuit:
                 case Sdl3Native.EventWindowCloseRequested:
                     return false;
-                case Sdl3Native.EventWindowFocusGained: IsWindowFocused = true; break;
-                case Sdl3Native.EventWindowFocusLost: IsWindowFocused = false; break;
+                case Sdl3Native.EventWindowFocusGained:
+                    IsWindowFocused = true;
+                    inputMapper.SetWindowFocused(true);
+                    break;
+                case Sdl3Native.EventWindowFocusLost:
+                    IsWindowFocused = false;
+                    inputMapper.SetWindowFocused(false);
+                    break;
                 case Sdl3Native.EventKeyDown:
                     if (!Sdl3Native.EventKeyIsRepeat(ev)) inputMapper.SetScancodeState(Sdl3Native.EventScancode(ev), true);
                     break;

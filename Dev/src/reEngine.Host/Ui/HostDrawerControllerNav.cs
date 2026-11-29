@@ -140,7 +140,7 @@ public sealed class HostDrawerControllerNav
     {
         var list = new List<HostWidgetBounds>(all.Count);
         foreach (HostWidgetBounds w in all)
-            if (w.IsVisible && w.ControlType is "Button" or "CheckBox" && !w.ControlId.StartsWith("Tab_", StringComparison.OrdinalIgnoreCase)) list.Add(w);
+            if (w.IsVisible && w.ControlType is "Button" or "CheckBox") list.Add(w);
         return list;
     }
 
@@ -149,7 +149,9 @@ public sealed class HostDrawerControllerNav
         if (focusables.Count == 0) { FocusedControlId = null; drawer.FocusedControlId = null; return; }
         if (FindIndexById(focusables, FocusedControlId) >= 0) { drawer.FocusedControlId = FocusedControlId; return; }
         HostWidgetBounds? preferred = focusables.Find(w =>
+            !w.ControlId.StartsWith("Tab_", StringComparison.OrdinalIgnoreCase) &&
             !string.Equals(w.ControlId, "Drawer_CloseButton", StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(w.ControlId, "Drawer_QuitGame", StringComparison.OrdinalIgnoreCase) &&
             !w.ControlId.EndsWith("_ScrollUp", StringComparison.OrdinalIgnoreCase) &&
             !w.ControlId.EndsWith("_ScrollDown", StringComparison.OrdinalIgnoreCase));
         FocusedControlId = (preferred ?? focusables[0]).ControlId;

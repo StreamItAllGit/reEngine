@@ -1,13 +1,12 @@
 // @module: reEngine.Installer.Program
-// @purpose: 4-pillar zero-PII single-EXE installer entry point with AssemblyResolve, profiles, secondary path picker, and AllowAutoStart = false.
-// @depends-on: System, System.Collections.Concurrent, System.Collections.Generic, System.IO, System.IO.Compression, System.Linq, System.Reflection, System.Runtime.CompilerServices, System.Windows.Forms, Foundation.Core, Foundation.Installer, reEngine.Core.Bootstrap
+// @purpose: Pure Win32 4-pillar zero-PII single-EXE installer entry point with AssemblyResolve, profiles, secondary path picker, and AllowAutoStart = false.
+// @depends-on: System, System.Collections.Concurrent, System.Collections.Generic, System.IO, System.IO.Compression, System.Linq, System.Reflection, System.Runtime.CompilerServices, Foundation.Core, Foundation.Installer, reEngine.Core.Bootstrap
 // @exports: Program
 
 using System.Collections.Concurrent;
 using System.IO.Compression;
 using System.Reflection;
 using System.Runtime.CompilerServices;
-using System.Windows.Forms;
 using Foundation.Core;
 using Foundation.Installer;
 using reEngine.Core.Bootstrap;
@@ -139,9 +138,6 @@ internal static class Program
     {
         var ctx = new InstallerRuntimeContext(cli.DataDir, cli.ConfigPath, cli.LogDir, cli.DryRun, descriptor.EnvPrefix);
         var guiEngine = new InstallerEngine(descriptor, ctx, typeof(Program).Assembly);
-        Application.EnableVisualStyles();
-        Application.SetCompatibleTextRenderingDefault(false);
-        Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
 
         string resolvedInitialInstallDir = !string.IsNullOrWhiteSpace(cli.InstallDir)
             ? Path.GetFullPath(cli.InstallDir)
@@ -181,7 +177,7 @@ internal static class Program
         ReEngineWizardPathNormalizer.WireWizardAutoSortHandlers(wizard);
         using IDisposable? automationHook = InstallerCliAndAutomation.TryAttachWizardAutomation(
             wizard, automationPort, automationToken, ctx);
-        Application.Run(wizard);
+        wizard.RunDialog();
         if (wizard.ExitCode == 0 && !cli.Uninstall)
         {
             string chosenInstallDir = string.IsNullOrWhiteSpace(wizard.InstallDirTextBox.Text)

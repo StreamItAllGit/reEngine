@@ -179,7 +179,7 @@ internal static class InstallerCliAndAutomation
             ArgumentNullException.ThrowIfNull(wizard);
             ArgumentNullException.ThrowIfNull(ctx);
 
-            ApplyControlNames(wizard);
+            WizardAutomationSurfaceTarget.ApplyControlNames(wizard);
             string? envToken = Environment.GetEnvironmentVariable("FOUNDATION_AUTOMATION_TOKEN");
             string effectiveToken = !string.IsNullOrWhiteSpace(token)
                 ? token.Trim()
@@ -187,36 +187,12 @@ internal static class InstallerCliAndAutomation
 
             var opts = new AutomationServerOptions(port, effectiveToken, ReEnginePackagingConstants.AppId, AllowedSnapshotRoot: null);
             SandboxResolution effectiveSandbox = ctx.IsSandboxActive ? ctx.Sandbox : SandboxResolution.Inactive;
-            var server = new AutomationLoopbackServer(opts, wizard, renderProvider: null, sandbox: effectiveSandbox);
-            var hook = new WizardAutomationHook(server);
-
-            wizard.Load += (_, _) =>
-            {
-                if (hook._disposed || server.IsListening) return;
-                server.Start();
-                ctx.WriteLog("AUTOMATION", $"Wizard loopback listening on 127.0.0.1:{server.AutomationPort}");
-                Console.WriteLine($"AUTOMATION: Wizard loopback listening on 127.0.0.1:{server.AutomationPort}");
-            };
-            wizard.FormClosed += (_, _) => hook.Dispose();
-            return hook;
-        }
-
-        private static void ApplyControlNames(InstallerWizardForm wizard)
-        {
-            wizard.Name = "InstallerWizardRoot";
-            wizard.PrimaryButton.Name = "Wizard_PrimaryButton";
-            wizard.CancelButton.Name = "Wizard_CancelButton";
-            wizard.BrowseButton.Name = "Wizard_BrowseButton";
-            wizard.DetailsToggleButton.Name = "Wizard_DetailsToggle";
-            wizard.InstallDirTextBox.Name = "Wizard_InstallDir";
-            wizard.SecondaryDirTextBox.Name = "Wizard_SecondaryDir";
-            wizard.LightweightProfileRadioButton.Name = "Wizard_ProfileLightweight";
-            wizard.FullProfileRadioButton.Name = "Wizard_ProfileFull";
-            wizard.ShortcutsCheckBox.Name = "Wizard_Shortcuts";
-            wizard.LaunchAfterCheckBox.Name = "Wizard_LaunchAfter";
-            wizard.MigrateLegacyCheckBox.Name = "Wizard_MigrateLegacy";
-            wizard.StatusLabel.Name = "Wizard_StatusLabel";
-            wizard.LogTextBox.Name = "Wizard_LogTextBox";
+            var surfaceTarget = new WizardAutomationSurfaceTarget(wizard);
+            var server = new AutomationLoopbackServer(opts, surfaceTarget, renderProvider: null, sandbox: effectiveSandbox);
+            server.Start();
+            ctx.WriteLog("AUTOMATION", $"Wizard loopback listening on 127.0.0.1:{server.AutomationPort}");
+            Console.WriteLine($"AUTOMATION: Wizard loopback listening on 127.0.0.1:{server.AutomationPort}");
+            return new WizardAutomationHook(server);
         }
 
         public void Dispose()

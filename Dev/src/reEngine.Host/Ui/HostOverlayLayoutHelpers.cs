@@ -8,7 +8,7 @@ using Foundation.Core;
 
 namespace reEngine.Host.Ui;
 
-internal static class HostOverlayPalette
+public static class HostOverlayPalette
 {
     public static readonly RgbaColor Surface0 = new(14, 14, 16, 255);
     public static readonly RgbaColor DeepSlateBackdrop = new(12, 15, 22, 238);
@@ -30,7 +30,7 @@ internal static class HostOverlayPalette
     public static readonly RgbaColor DarkText = new(12, 14, 18, 255);
 }
 
-internal static class HostOverlayLayoutHelpers
+public static class HostOverlayLayoutHelpers
 {
     public static Rectangle ComputeAspectFitRect(int srcWidth, int srcHeight, int dstWidth, int dstHeight, int scale = 1)
     {

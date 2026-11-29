@@ -16,9 +16,9 @@ function Invoke-Stage2V060Probes {
     $probeEnginesDir = Join-Path $probeRoot "engines"
     New-Item -ItemType Directory -Force $probeDataDir, $probeLogs, $probeEnginesDir | Out-Null
 
-    Write-Host "[7/8] Executing v0.6.0 E2E Probes (WinForms Split JSON, Multi-Backend Filters/21:9, 6th Audio Tab + WAV, Crash Sentinel)..."
+    Write-Host "[7/8] Executing v0.6.0 E2E Probes (SDL3 Manager Split JSON, Multi-Backend Filters/21:9, 6th Audio Tab + WAV, Crash Sentinel)..."
 
-    # Probe A: WinForms v0.6.0 controls & Standard 19 split JSON persistence
+    # Probe A: SDL3 Manager v0.6.0 controls & Standard 19 split JSON persistence
     $pWin = Get-FreeLoopbackPort; $tWin = [Guid]::NewGuid().ToString("N"); $sWin = $null
     $winProc = Start-Process -FilePath $DebugExe -WindowStyle Normal -PassThru -ArgumentList @(
         "--window", "--data-dir", $probeDataDir, "--config", $probeCfg, "--log-dir", $probeLogs,
@@ -30,7 +30,7 @@ function Invoke-Stage2V060Probes {
         $sWin = Start-ExeboxStreamForPort -Port $pWin -Token $tWin -SandboxDir $SandboxRoot
         $tree = Wait-TreeControl -Port $pWin -Token $tWin -ControlId "Chk_PreloadMediaToRam"
         foreach ($cid in @("Cmb_DisplayMode", "Cmb_VideoFilter", "Cmb_AudioFilterPreset", "Chk_AudioMuted")) {
-            if ($null -eq (Find-TreeNode -Node $tree.data -ControlId $cid)) { throw "Missing WinForms v0.6.0 control '$cid'" }
+            if ($null -eq (Find-TreeNode -Node $tree.data -ControlId $cid)) { throw "Missing SDL3 Manager v0.6.0 control '$cid'" }
         }
         foreach ($clk in @("Chk_PreloadMediaToRam", "Chk_AudioMuted")) {
             $null = Invoke-LoopbackJson -Port $pWin -Token $tWin -Method "POST" -Route "/v1/pointer" -Body @{ action = "click"; targetId = $clk }
@@ -40,7 +40,7 @@ function Invoke-Stage2V060Probes {
         $null = Invoke-LoopbackJson -Port $pWin -Token $tWin -Method "POST" -Route "/v1/snapshot" -Body @{ filePath = $shotWin }
         Assert-NonBlankPng -Path $shotWin -ArtifactDir $ArtifactDir
         $null = Invoke-LoopbackJson -Port $pWin -Token $tWin -Method "POST" -Route "/v1/pointer" -Body @{ action = "click"; targetId = "Btn_Close" }
-        if (-not $winProc.WaitForExit(10000) -or $winProc.ExitCode -ne 0) { throw "Probe A WinForms exited abnormally ($($winProc.ExitCode))" }
+        if (-not $winProc.WaitForExit(10000) -or $winProc.ExitCode -ne 0) { throw "Probe A SDL3 Manager exited abnormally ($($winProc.ExitCode))" }
     } finally { Stop-ExeboxStream $sWin; if (-not $winProc.HasExited) { $winProc.Kill() } }
 
     $videoCfgPath = Join-Path $probeDataDir "config\settings.video.json"
@@ -151,5 +151,5 @@ function Invoke-Stage2V060Probes {
     $coreAfterReset = Get-Content -LiteralPath $probeCfg -Raw | ConvertFrom-Json
     if ($coreAfterReset.isSafeModeActive) { throw "Probe D --safe-mode-reset did not clear isSafeModeActive" }
 
-    Write-Host "PASS: v0.6.0 Probes (WinForms split JSON + 4-backend filters/21:9 + Audio tab Sound Test WAV + Safe Mode) passed."
+    Write-Host "PASS: v0.6.0 Probes (SDL3 Manager split JSON + 4-backend filters/21:9 + Audio tab Sound Test WAV + Safe Mode) passed."
 }

@@ -112,7 +112,7 @@ public sealed class HostAudioDspAndJukeboxTests
 
         drawer.Render(canvas, HostDrawerDescriptor.CreateDefault());
         string[] tabs = drawer.GetWidgets().Select(w => w.ControlId).Where(id => id.StartsWith("Tab_", StringComparison.Ordinal)).ToArray();
-        Assert.Equal(["Tab_Video", "Tab_Audio", "Tab_Controls", "Tab_Keybinds", "Tab_System", "Tab_DiscMedia"], tabs);
+        Assert.Equal(["Tab_QuickActions", "Tab_Video", "Tab_Audio", "Tab_Controls", "Tab_Keybinds", "Tab_Accessibility", "Tab_PacksMods", "Tab_ManualNotebook", "Tab_System", "Tab_DiscMedia"], tabs);
 
         // Toggle Sound Test Play button inside 6th Audio tab.
         Assert.True(drawer.TryHandleClick(0, 0, "Audio_SoundTest_PlayStop", mapper));

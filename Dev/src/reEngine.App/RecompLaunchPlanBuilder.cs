@@ -125,6 +125,9 @@ internal static partial class RecompLaunchPlanBuilder
     internal static bool Supports061Routing(InstalledEngineCandidate engine) =>
         RecompLaunchFlagRouter.Supports061Routing(engine);
 
+    internal static bool Supports070Routing(InstalledEngineCandidate engine) =>
+        RecompLaunchFlagRouter.Supports070Routing(engine);
+
     private static string? ResolvePreloadMediaPath(
         RecompPackageLoadResult loaded, AppEnvironment appEnv, RecompLaunchOptions opts,
         InstalledEngineCandidate? selectedEngine, string? boundary)

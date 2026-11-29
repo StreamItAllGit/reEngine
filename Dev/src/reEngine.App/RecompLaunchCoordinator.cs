@@ -10,6 +10,7 @@ using reEngine.Core.Manifests;
 using reEngine.Core.Resolution;
 using reEngine.Core.Updates;
 using reEngine.Host.Contracts;
+using reEngine.Host.Core;
 using reEngine.Host.Settings;
 
 namespace reEngine.App;
@@ -307,9 +308,7 @@ internal sealed class RecompLaunchCoordinator
             _log("INFO", $"Crash fallback prompt suppressed in non-interactive mode (exit={prompt.ExitCode}, fallback={prompt.FallbackEngine.EngineId} v{prompt.FallbackEngine.Version}).");
             return false;
         }
-        return System.Windows.Forms.MessageBox.Show(
-            prompt.Message, "reEngine — Engine Crash Recovery",
-            System.Windows.Forms.MessageBoxButtons.YesNo, System.Windows.Forms.MessageBoxIcon.Warning) == System.Windows.Forms.DialogResult.Yes;
+        return HostDialogService.Instance.ConfirmYesNo(prompt.Message, "reEngine — Engine Crash Recovery");
     }
 
     private string? ResolveBundledEnginesDir(string moduleRootDir, string? containmentRoot)

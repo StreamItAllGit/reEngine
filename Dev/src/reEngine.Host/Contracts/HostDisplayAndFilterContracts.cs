@@ -278,4 +278,55 @@ public sealed record HostVideoPresentationState
     public double UiTextScale { get; init; } = 1.0;
     public bool IsFpsOverlayEnabled { get; init; }
     public bool IsCleanCaptureModeEnabled { get; init; }
+    public HostColorblindMode ColorblindMode { get; init; } = HostColorblindMode.None;
+    public bool IsFlashReductionEnabled { get; init; }
+}
+
+/// <summary>Accessibility colorblind simulation compensation preset (Standard 18: <c>colorblindMode</c>).</summary>
+public enum HostColorblindMode
+{
+    None = 0,
+    Deuteranopia = 1,
+    Protanopia = 2,
+    Tritanopia = 3
+}
+
+/// <summary>Normalizes, formats, and cycles <see cref="HostColorblindMode"/> values.</summary>
+public static class HostColorblindModeCodec
+{
+    public static HostColorblindMode Parse(string? raw) =>
+        TryParseStrict(raw, out HostColorblindMode mode) ? mode : HostColorblindMode.None;
+
+    public static bool TryParseStrict(string? raw, out HostColorblindMode mode)
+    {
+        mode = HostColorblindMode.None;
+        if (string.IsNullOrWhiteSpace(raw)) return false;
+        switch (raw.Trim().ToLowerInvariant())
+        {
+            case "none" or "off": mode = HostColorblindMode.None; return true;
+            case "deuteranopia" or "deuteranope": mode = HostColorblindMode.Deuteranopia; return true;
+            case "protanopia" or "protanope": mode = HostColorblindMode.Protanopia; return true;
+            case "tritanopia" or "tritanope": mode = HostColorblindMode.Tritanopia; return true;
+            default: return false;
+        }
+    }
+
+    public static string ToCanonicalId(HostColorblindMode mode) => mode switch
+    {
+        HostColorblindMode.Deuteranopia => "deuteranopia",
+        HostColorblindMode.Protanopia => "protanopia",
+        HostColorblindMode.Tritanopia => "tritanopia",
+        _ => "none"
+    };
+
+    public static string ToDisplayLabel(HostColorblindMode mode) => mode switch
+    {
+        HostColorblindMode.Deuteranopia => "Deuteranopia",
+        HostColorblindMode.Protanopia => "Protanopia",
+        HostColorblindMode.Tritanopia => "Tritanopia",
+        _ => "Off"
+    };
+
+    public static HostColorblindMode CycleNext(HostColorblindMode current) =>
+        (HostColorblindMode)(((int)current + 1) % 4);
 }

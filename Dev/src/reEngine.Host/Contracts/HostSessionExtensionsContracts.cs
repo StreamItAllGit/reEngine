@@ -198,4 +198,12 @@ public interface IHostSessionEventCallbacks
     void OnLoadModuleRequested(string? selectedPath) { }
     void OnFileDropped(string droppedPath) { }
     void OnQuitGameRequested() { }
+    void OnPauseOnFocusLossChanged(bool enabled) { }
+    void OnBackgroundControllerInputChanged(bool enabled) { }
+    void OnPromptGlyphModeChanged(HostPromptGlyphMode mode) { }
+    void OnFastTextChanged(bool enabled) { }
+    void OnFlashReductionChanged(bool enabled) { }
+    void OnColorblindModeChanged(HostColorblindMode mode) { }
+    void OnSubtitlesChanged(bool enabled) { }
+    void OnInputTuningChanged(HostInputTuningProfile profile) { }
 }

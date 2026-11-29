@@ -1,12 +1,12 @@
 // @module: reEngine.Installer.LegacyMigrationHelper
 // @purpose: Opt-in --migrate-legacy handler preserving data\rom\ and offering human-gated cleanup for stranded v0.1.1 artifacts.
-// @depends-on: System, System.Collections.Generic, System.IO, System.Text.Json, System.Windows.Forms, Foundation.Core, reEngine.Core.Bootstrap
+// @depends-on: System, System.Collections.Generic, System.IO, System.Runtime.InteropServices, System.Text, System.Text.Json, System.Text.Json.Nodes, Foundation.Core, reEngine.Core.Bootstrap
 // @exports: LegacyMigrationResult, LegacyMigrationHelper
 
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using System.Windows.Forms;
 using Foundation.Core;
 using reEngine.Core.Bootstrap;
 
@@ -224,13 +224,16 @@ internal static class LegacyMigrationHelper
         if (stranded.Count > 0 && !dryRun)
         {
             bool allowCleanup = false;
-            if (!silent && !isolatedTest && OperatingSystem.IsWindows())
+            bool suppressModals = string.Equals(Environment.GetEnvironmentVariable("FOUNDATION_SUPPRESS_MODALS"), "1", StringComparison.Ordinal);
+            if (!silent && !isolatedTest && !suppressModals && OperatingSystem.IsWindows())
             {
-                DialogResult choice = MessageBox.Show(
+                int choice = MessageBoxW(
+                    IntPtr.Zero,
                     $"Found {stranded.Count} stranded legacy v0.1.1 artifact(s) under '{legacyRoot}'.\n\n" +
                     "Would you like to remove these stranded v0.1.1 artifacts now? (Your data\\rom\\ files are preserved.)",
-                    "reEngine — Human-Gated Legacy Cleanup", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
-                allowCleanup = choice == DialogResult.Yes;
+                    "reEngine — Human-Gated Legacy Cleanup",
+                    0x00000024U); // MB_YESNO | MB_ICONQUESTION
+                allowCleanup = choice == 6; // IDYES
             }
             else if (confirmCleanupFlag) allowCleanup = true;
 
@@ -249,6 +252,9 @@ internal static class LegacyMigrationHelper
                          $"romsPreserved={preservedRoms}, strandedFound={stranded.Count}, strandedCleaned={cleaned}.";
         return new LegacyMigrationResult(migratedSettings, preservedRoms, stranded, cleaned, summary);
     }
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    private static extern int MessageBoxW(IntPtr hWnd, string text, string caption, uint type);
 
     private static List<string> FindStrandedV011Artifacts(string legacyRoot)
     {

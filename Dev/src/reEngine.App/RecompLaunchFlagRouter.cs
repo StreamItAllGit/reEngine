@@ -16,6 +16,7 @@ internal static class RecompLaunchFlagRouter
     private static readonly SemVer Track027Threshold = new(0, 2, 7);
     private static readonly SemVer Track060Threshold = new(0, 6, 0);
     private static readonly SemVer Track061Threshold = new(0, 6, 1);
+    private static readonly SemVer Track070Threshold = new(0, 7, 0);
 
     public static bool Supports030Routing(InstalledEngineCandidate engine)
     {
@@ -31,6 +32,7 @@ internal static class RecompLaunchFlagRouter
 
     public static bool Supports060Routing(InstalledEngineCandidate engine) => SupportsProtocolThreshold(engine, Track060Threshold);
     public static bool Supports061Routing(InstalledEngineCandidate engine) => SupportsProtocolThreshold(engine, Track061Threshold);
+    public static bool Supports070Routing(InstalledEngineCandidate engine) => SupportsProtocolThreshold(engine, Track070Threshold);
 
     private static bool SupportsProtocolThreshold(InstalledEngineCandidate? engine, SemVer threshold)
     {
@@ -54,6 +56,7 @@ internal static class RecompLaunchFlagRouter
         bool supports030 = selectedEngine is null || Supports030Routing(selectedEngine);
         bool supports060 = selectedEngine is null || Supports060Routing(selectedEngine);
         bool supports061 = selectedEngine is null || Supports061Routing(selectedEngine);
+        bool supports070 = selectedEngine is null || Supports070Routing(selectedEngine);
         bool supports027 = selectedEngine is null || selectedEngine.Version.CompareTo(Track027Threshold) >= 0;
 
         string? rawBackend = opts.BackendId ?? manifest.BackendId ?? video?.BackendId ?? core?.BackendId;
@@ -93,7 +96,7 @@ internal static class RecompLaunchFlagRouter
 
         if (!supports060)
         {
-            if (HasExplicitV060CliOverrides(opts) || HasExplicitV061CliOverrides(opts))
+            if (HasExplicitV060CliOverrides(opts) || HasExplicitV061CliOverrides(opts) || HasExplicitV070CliOverrides(opts))
                 log?.Invoke("WARN", $"Omitting 0.6.0+ flags for pre-0.6.0 child '{selectedEngine!.EngineId}' v{selectedEngine.Version}.");
             return;
         }
@@ -101,11 +104,18 @@ internal static class RecompLaunchFlagRouter
         AppendV060Flags(args, opts, manifest, bundle, effectiveDisplayMode);
         if (!supports061)
         {
-            if (HasExplicitV061CliOverrides(opts))
+            if (HasExplicitV061CliOverrides(opts) || HasExplicitV070CliOverrides(opts))
                 log?.Invoke("WARN", $"Omitting 0.6.1+ flags for pre-0.6.1 child '{selectedEngine!.EngineId}' v{selectedEngine.Version}.");
             return;
         }
         AppendV061Flags(args, opts, manifest, video);
+        if (!supports070)
+        {
+            if (HasExplicitV070CliOverrides(opts))
+                log?.Invoke("WARN", $"Omitting 0.7.0+ flags for pre-0.7.0 child '{selectedEngine!.EngineId}' v{selectedEngine.Version}.");
+            return;
+        }
+        AppendV070Flags(args, opts, core, video);
     }
 
     public static (HostDisplayMode DisplayMode, bool IsFullscreen) ResolveDisplayMode(
@@ -200,6 +210,27 @@ internal static class RecompLaunchFlagRouter
         if (opts.DemoCart) args.Add("--demo-cart");
     }
 
+    private static void AppendV070Flags(List<string> args, RecompLaunchOptions opts, ReEngineSettings? core, ReEngineVideoSettings? video)
+    {
+        AddSwitchFlag(args, opts.ShouldPauseOnFocusLoss, core?.ShouldPauseOnFocusLoss, "--pause-on-focus-loss", "--no-pause-on-focus-loss", core is not null);
+        AddSwitchFlag(args, opts.AllowBackgroundControllerInput, core?.AllowBackgroundControllerInput, "--bg-controller-input", "--no-bg-controller-input", false);
+        AddSwitchFlag(args, opts.InvertLookY, null, "--invert-look-y", "--no-invert-look-y", false);
+
+        HostPromptGlyphMode? pg = opts.PromptGlyphMode
+            ?? (!string.IsNullOrWhiteSpace(core?.PromptGlyphMode) ? HostPromptGlyphModeCodec.Parse(core.PromptGlyphMode) : (HostPromptGlyphMode?)null);
+        if (pg is HostPromptGlyphMode promptMode) AddPair(args, "--prompt-glyphs", HostPromptGlyphModeCodec.ToCanonicalId(promptMode));
+
+        AddSwitchFlag(args, opts.IsFastTextEnabled, core?.IsFastTextEnabled, "--fast-text", "--no-fast-text", false);
+        AddSwitchFlag(args, opts.IsFlashReductionEnabled, video?.IsFlashReductionEnabled ?? core?.IsFlashReductionEnabled, "--flash-reduction", "--no-flash-reduction", false);
+
+        HostColorblindMode? cb = opts.ColorblindMode
+            ?? (!string.IsNullOrWhiteSpace(video?.ColorblindMode) ? HostColorblindModeCodec.Parse(video.ColorblindMode) : (HostColorblindMode?)null);
+        if (cb is HostColorblindMode colorblind && colorblind != HostColorblindMode.None)
+            AddPair(args, "--colorblind-mode", HostColorblindModeCodec.ToCanonicalId(colorblind));
+
+        AddSwitchFlag(args, opts.IsSubtitlesEnabled, core?.IsSubtitlesEnabled, "--subtitles", "--no-subtitles", false);
+    }
+
     private static void AppendPre030FallbackFlags(
         List<string> args, RecompLaunchOptions opts, InstalledEngineCandidate engine,
         string? effectiveBackend, bool wantsJitBringup, bool supports027, Action<string, string>? log)
@@ -245,6 +276,11 @@ internal static class RecompLaunchFlagRouter
     private static bool HasExplicitV061CliOverrides(RecompLaunchOptions opts) =>
         opts.UiTextScale.HasValue || opts.FrameRateMode.HasValue || opts.OverscanCrop.HasValue ||
         opts.OpenSettings || opts.ShowFps || opts.ForceZeroRwx || opts.FastForward.HasValue || opts.DemoCart;
+
+    private static bool HasExplicitV070CliOverrides(RecompLaunchOptions opts) =>
+        opts.ShouldPauseOnFocusLoss.HasValue || opts.AllowBackgroundControllerInput.HasValue || opts.InvertLookY.HasValue ||
+        opts.PromptGlyphMode.HasValue || opts.IsFastTextEnabled.HasValue || opts.IsFlashReductionEnabled.HasValue ||
+        opts.ColorblindMode.HasValue || opts.IsSubtitlesEnabled.HasValue;
 
     private static bool IsTrack030OrHigher(string? track)
     {

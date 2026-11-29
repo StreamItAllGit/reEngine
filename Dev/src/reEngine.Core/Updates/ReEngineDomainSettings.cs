@@ -113,6 +113,14 @@ public sealed class ReEngineVideoSettings
     [JsonPropertyName("isCleanCaptureModeEnabled")]
     public bool IsCleanCaptureModeEnabled { get; set; }
 
+    /// <summary>Accessibility colorblind filter preset (<c>none</c>, <c>deuteranopia</c>, <c>protanopia</c>, <c>tritanopia</c>).</summary>
+    [JsonPropertyName("colorblindMode")]
+    public string ColorblindMode { get; set; } = "none";
+
+    /// <summary>Whether accessibility screen-flash luminance reduction is active in video post-processing.</summary>
+    [JsonPropertyName("isFlashReductionEnabled")]
+    public bool IsFlashReductionEnabled { get; set; }
+
     /// <summary>Preserves unknown forward-compatible video properties across round-trips.</summary>
     [JsonExtensionData]
     public IDictionary<string, JsonElement>? ExtensionData { get; set; }

@@ -62,6 +62,10 @@ public sealed class HostControlTierStore
         public string? ControlMode { get; set; }
         public double? MouseSensitivity { get; set; }
         public string? MenuControllerChord { get; set; }
+        public bool? AllowBackgroundControllerInput { get; set; }
+        public string? PromptGlyphMode { get; set; }
+        public bool? IsLookYInverted { get; set; }
+        public HostInputTuningDto? InputTuning { get; set; }
         public string? UpdatedAtUtc { get; set; }
         public Dictionary<string, JsonElement>? HostActionBindings { get; set; }
         public TierSectionDto? GlobalController { get; set; }
@@ -81,6 +85,7 @@ public sealed class HostControlTierStore
     private static readonly JsonSerializerOptions JsonCompact = new() { WriteIndented = false, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     private double _mouseSensitivity = 1.0;
     private int _loadedSchemaVersion = 1;
+    private HostInputTuningProfile _inputTuning = new();
     private Dictionary<string, JsonElement>? _extensionData;
 
     /// <summary>Initializes all three control tiers using defaults from <paramref name="initialSchema"/>.</summary>
@@ -110,6 +115,26 @@ public sealed class HostControlTierStore
 
     /// <summary>Gets or sets the controller chord opening the overlay menu (<c>menuControllerChord</c>).</summary>
     public HostMenuControllerChord MenuControllerChord { get; set; } = HostMenuControllerChord.L3PlusR3;
+
+    /// <summary>Gets or sets whether gamepads continue polling while unfocused (<c>allowBackgroundControllerInput</c>).</summary>
+    public bool AllowBackgroundControllerInput { get; set; }
+
+    /// <summary>Gets or sets button prompt glyph family override (<c>promptGlyphMode</c>).</summary>
+    public HostPromptGlyphMode PromptGlyphMode { get; set; } = HostPromptGlyphMode.Auto;
+
+    /// <summary>Gets or sets whether vertical look/camera Y axis is inverted (<c>isLookYInverted</c>).</summary>
+    public bool IsLookYInverted
+    {
+        get => _inputTuning.IsLookYInverted;
+        set => _inputTuning = (_inputTuning with { IsLookYInverted = value }).Normalize();
+    }
+
+    /// <summary>Gets or sets the normalized R07 analog, hold/toggle, turbo, and gyro tuning profile (<c>inputTuning</c>).</summary>
+    public HostInputTuningProfile InputTuning
+    {
+        get => _inputTuning;
+        set => _inputTuning = (value ?? new HostInputTuningProfile()).Normalize();
+    }
 
     /// <summary>Gets the rebindable host action bindings (<c>hostActionBindings</c>).</summary>
     public HostActionBindingSet HostActions { get; } = new();
@@ -199,6 +224,10 @@ public sealed class HostControlTierStore
             ["controlMode"] = HostControlModeCodec.ToCanonicalId(ControlMode),
             ["mouseSensitivity"] = MouseSensitivity,
             ["menuControllerChord"] = HostMenuControllerChordCodec.ToCanonicalId(MenuControllerChord),
+            ["allowBackgroundControllerInput"] = AllowBackgroundControllerInput,
+            ["promptGlyphMode"] = HostPromptGlyphModeCodec.ToCanonicalId(PromptGlyphMode),
+            ["isLookYInverted"] = IsLookYInverted,
+            ["inputTuning"] = HostInputTuningCodec.ToDto(_inputTuning),
             ["hostActionBindings"] = hostActionMap,
             ["globalController"] = ExportSection(GlobalController),
             ["perGameController"] = ExportSection(PerGameController),
@@ -233,6 +262,9 @@ public sealed class HostControlTierStore
             if (!string.IsNullOrWhiteSpace(dto.ControlMode)) ControlMode = HostControlModeCodec.Parse(dto.ControlMode);
             if (dto.MouseSensitivity is double sens && double.IsFinite(sens)) MouseSensitivity = sens;
             if (!string.IsNullOrWhiteSpace(dto.MenuControllerChord)) MenuControllerChord = HostMenuControllerChordCodec.Parse(dto.MenuControllerChord);
+            if (dto.AllowBackgroundControllerInput is bool bgCtrl) AllowBackgroundControllerInput = bgCtrl;
+            if (!string.IsNullOrWhiteSpace(dto.PromptGlyphMode)) PromptGlyphMode = HostPromptGlyphModeCodec.Parse(dto.PromptGlyphMode);
+            _inputTuning = HostInputTuningCodec.FromDto(dto.InputTuning, dto.IsLookYInverted);
 
             HostActions.ResetToDefaults();
             if (dto.HostActionBindings is not null) HostActions.ImportJsonMap(dto.HostActionBindings);

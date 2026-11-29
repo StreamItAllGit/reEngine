@@ -104,7 +104,15 @@ internal static class RecompLaunchOptionParser
             AudioHighPassHz = ParseInt(Val("--audio-highpass-hz"), "--audio-highpass-hz", 0, int.MaxValue),
             AudioStereoWidthPercent = ParseDouble(Val("--stereo-width"), "--stereo-width", 0.0, 200.0),
             AudioResamplingMode = ParseStrictCodec<HostAudioResamplingMode>(Val("--audio-resampling"), "--audio-resampling", HostAudioResamplingModeCodec.TryParseStrict, "linear or sincCubic"),
-            FastForwardAudioMode = ParseStrictCodec<HostFastForwardAudioMode>(Val("--ff-audio-mode"), "--ff-audio-mode", HostFastForwardAudioModeCodec.TryParseStrict, "attenuatedLowPass, muted, or normal")
+            FastForwardAudioMode = ParseStrictCodec<HostFastForwardAudioMode>(Val("--ff-audio-mode"), "--ff-audio-mode", HostFastForwardAudioModeCodec.TryParseStrict, "attenuatedLowPass, muted, or normal"),
+            ShouldPauseOnFocusLoss = ParseSwitch(args, "--pause-on-focus-loss", "--no-pause-on-focus-loss"),
+            AllowBackgroundControllerInput = ParseSwitch(args, "--bg-controller-input", "--no-bg-controller-input"),
+            InvertLookY = ParseSwitch(args, "--invert-look-y", "--no-invert-look-y"),
+            PromptGlyphMode = ParseStrictCodec<HostPromptGlyphMode>(Val("--prompt-glyphs"), "--prompt-glyphs", HostPromptGlyphModeCodec.TryParseStrict, "auto, kbm, xbox, playstation, nintendo, steamDeck, or generic"),
+            IsFastTextEnabled = ParseSwitch(args, "--fast-text", "--no-fast-text"),
+            IsFlashReductionEnabled = ParseSwitch(args, "--flash-reduction", "--no-flash-reduction"),
+            ColorblindMode = ParseStrictCodec<HostColorblindMode>(Val("--colorblind-mode"), "--colorblind-mode", HostColorblindModeCodec.TryParseStrict, "none, deuteranopia, protanopia, or tritanopia"),
+            IsSubtitlesEnabled = ParseSwitch(args, "--subtitles", "--no-subtitles")
         };
     }
 
