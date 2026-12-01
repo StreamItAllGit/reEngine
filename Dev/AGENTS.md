@@ -4,9 +4,10 @@
 - **Boundaries:** `Foundation\`, `_DevBible\` & `<WORKSPACE_ROOT>\Research\*` (no `Corpus\` copy) RO; `SharedLibs\reEngine\v<Ver>\`; isolated test runs via `APP_ISOLATED_TEST=1`; zero WinForms/`Foundation.UI` in Release.
 
 ## 1. Root Quartet & State
-- [README.md](README.md) | [FEATURES.md](FEATURES.md) | [ROADMAP.md](ROADMAP.md) | [CHANGELOG.md](CHANGELOG.md) | [active.state](active.state)
+- [README.md](../README.md) | [FEATURES.md](docs/FEATURES.md) | [ROADMAP.md](docs/ROADMAP.md) | [CHANGELOG.md](../CHANGELOG.md) | [active.state](../active.state)
 
 ## 2. Manual Shelf (`Dev\docs\`)
+- **Charter & Design:** [DESIGN.md](Dev/docs/DESIGN.md)
 - [CHARTER.md](Dev/docs/CHARTER.md) | [ARCHITECTURE.md](Dev/docs/ARCHITECTURE.md) | [INTERFACES.md](Dev/docs/INTERFACES.md) | [USER_GUIDE.md](Dev/docs/USER_GUIDE.md) | [OPERATIONS.md](Dev/docs/OPERATIONS.md)
 
 ## 3. Governance & Notion

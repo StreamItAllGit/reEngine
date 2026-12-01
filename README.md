@@ -129,11 +129,11 @@ reEngine.exe --version
 
 ## Documentation
 
-- [Features](FEATURES.md) — Current capabilities and source mapping
-- [Roadmap](ROADMAP.md) — Active progress, desktop milestones, and cross-platform goals
+- [Features](Dev/docs/FEATURES.md) — Current capabilities and source mapping
+- [Roadmap](Dev/docs/ROADMAP.md) — Active progress, desktop milestones, and cross-platform goals
 - [Changelog](CHANGELOG.md) — Release history
-- [Contributing](CONTRIBUTING.md) — Clean-room rules, local test commands, and pull request checklist
-- [Security](SECURITY.md) — Security boundaries, clean-room guarantees, and vulnerability reporting
+- [Contributing](.github/CONTRIBUTING.md) — Clean-room rules, local test commands, and pull request checklist
+- [Security](.github/SECURITY.md) — Security boundaries, clean-room guarantees, and vulnerability reporting
 - [User Guide](Dev/docs/USER_GUIDE.md) — Installation, UI walkthrough, CLI reference, overlays, and troubleshooting
 - [Architecture](Dev/docs/ARCHITECTURE.md) — System design, assembly graph, pipelines, file inventory, and data stores
 - [Interfaces](Dev/docs/INTERFACES.md) — Manifest schemas, `reEngine.Host` contracts, CLI contracts, and exit codes

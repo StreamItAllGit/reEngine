@@ -241,7 +241,7 @@ function Start-ExeboxStreamForPort {
         $snapDir = if (-not [string]::IsNullOrWhiteSpace($SandboxDir)) { Join-Path $SandboxDir "stream_tmp" } else { "" }
         return Start-ExeboxLiveVlcStream -AutomationPort $Port -AutomationToken $Token -TargetPid $TargetPid -SnapshotDir $snapDir -UdpPort 5004 -Fps 20
     }
-    $streamScript = Join-Path $env:USERPROFILE ".gemini\config\skills\exebox-stream\scripts\start_exebox_vlc_stream.ps1"
+    $streamScript = Join-Path $env:USERPROFILE ".gemini\config\skills\e2e-qa\viewer\scripts\start_exebox_vlc_stream.ps1"
     if (-not (Test-Path -LiteralPath $streamScript)) { return $null }
     $argStr = "-NoProfile -ExecutionPolicy Bypass -File `"$streamScript`" -UdpHost 127.0.0.1 -UdpPort 5004 -Fps 20 -AutomationPort $Port -AutomationToken `"$Token`""
     if ($TargetPid -gt 0) { $argStr += " -TargetPid $TargetPid" }

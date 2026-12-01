@@ -45,7 +45,7 @@ function Sanitize-Markdown([string]$Text) {
     $c = [regex]::Replace($c, '\[([^\]]+)\]\((?:\.\.[\\/])*(?:Dev|src|tests|docs)[\\/][^)]+\)', '$1')
     $c = [regex]::Replace($c, '`file:///[^`\r\n]+`|file:///[^\s`)\]]+', '')
     $userEsc = if ([string]::IsNullOrWhiteSpace($env:USERNAME)) { "" } else { "|" + [regex]::Escape($env:USERNAME) }
-    $drop = "(?i)Dev[\\/](?:src|tests|docs|scripts|lib|assets)|SharedLibs[\\/]|audit_installer\.ps1|[CD]:[\\/](?:Projects|Users|Programs)|_DevBible|\bDev Bible\b$userEsc"
+    $drop = "(?i)Dev[\\/](?:src|tests|docs|scripts|lib|assets)|_?SharedLibs[\\/]|audit_installer\.ps1|[CD]:[\\/](?:Projects|Users|Programs)|_DevBible|\bDev Bible\b$userEsc"
     $lines = foreach ($line in ($c -split "\r?\n")) {
         if ($line -match $drop) { continue }
         $s = [regex]::Replace($line, '`?@(?:pland|dean|devv|inspecter|tessa|nora|milo|simon|julian|holly|rowan|coordinator|monitor)[a-z0-9-]*`?', '')
@@ -58,7 +58,7 @@ function Sanitize-Markdown([string]$Text) {
 
 function Assert-NoEndUserLeaks([string]$Path, [string]$Text) {
     $userEsc = if ([string]::IsNullOrWhiteSpace($env:USERNAME)) { "" } else { "|" + [regex]::Escape($env:USERNAME) }
-    $leak = "(?i)file:///|Dev[\\/](?:src|tests|docs|scripts|lib|assets)|SharedLibs[\\/]|audit_installer\.ps1|[CD]:[\\/](?:Projects|Users|Programs)|_DevBible|\bDev Bible\b|@(?:pland|dean|devv|inspecter|tessa|nora|milo|simon|julian|holly|rowan|coordinator|monitor)\b$userEsc"
+    $leak = "(?i)file:///|Dev[\\/](?:src|tests|docs|scripts|lib|assets)|_?SharedLibs[\\/]|audit_installer\.ps1|[CD]:[\\/](?:Projects|Users|Programs)|_DevBible|\bDev Bible\b|@(?:pland|dean|devv|inspecter|tessa|nora|milo|simon|julian|holly|rowan|coordinator|monitor)\b$userEsc"
     $m = [regex]::Match($Text, $leak)
     if ($m.Success) { throw "End-user release markdown leak in '$Path': matched '$($m.Value)'." }
 }
@@ -294,7 +294,7 @@ if ($vm.Success) {
 }
 
 Write-Host "[5/6] Publishing immutable SharedLibs\reEngine\v$Version (Release net8.0 purity verified)..."
-$sharedRoot = Join-Path (Split-Path -Parent (Split-Path -Parent $root)) "SharedLibs\reEngine"
+$sharedRoot = Join-Path (Split-Path -Parent (Split-Path -Parent $root)) "_SharedLibs\reEngine"
 $coreOut = Join-Path $devDir "src\reEngine.Core\bin\Release\net8.0"
 $hostNet8Out = Join-Path $devDir "src\reEngine.Host\bin\Release\net8.0"
 & dotnet build (Join-Path $devDir "src\reEngine.Host\reEngine.Host.csproj") -c Release -f net8.0 /warnaserror | Out-Null
