@@ -15,8 +15,8 @@
   "productionSubpath": null,
   "supersededBy": null,
   "tasklistDetailLevel": 3,
-  "openTaskCount": 17,
-  "completedTaskCount": 73,
+  "openTaskCount": 16,
+  "completedTaskCount": 74,
   "projectLead": "Stream",
   "openReportCount": 0,
   "isPublicRepo": true,
@@ -39,7 +39,7 @@
     "isTessaSynced": true
   },
   "notes": "Verified v0.7.0 (Foundation v0.6.0 SDK sync, pure Win32 reEngine.Installer WizardControl.RunDialog(), early reEngine.App SDL3 Manager cutover + IHostDialogService with zero WinForms/Foundation.UI in Release, focus isolation + R07 input tuning 12.0x faster, IHostPromptGlyphProvider dynamic device prompts, SIMD/fixed-point colorblind daltonization + temporal flash reduction 8.2x faster, 10-rail Two-Column Deep Slate F1 overlay + pinned Quit Game, symmetrical v0.7.0 CLI routing, .github/workflows/ci.yml + README.md SEO refresh, CHARTER.md, 163/163 Release & Debug+Automation tests across 32 suites with 0 warnings, Stage2V070Probes E2E PASS). Next milestone: v0.8.0 (Profiles, Save & Password Vaults, Quick-Save 1-Step Undo, Multi-Disc Virtual Volume & Dual-Installer).",
-  "updatedAtUtc": "2026-12-03T02:44:58Z",
+  "updatedAtUtc": "2026-12-03T02:46:37Z",
   "projectRole": "sdk",
   "projectCluster": "reEngine & Recomp"
 }
