@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+
+### Changed
+- **Workspace Hygiene (`/clean` -- 2026-12-02)**: purged 6.16 MB of disposable caches; pruned 2 stale Patch archives (>10 releases back per Std 34 §2.2).
 ## [0.7.0] - 2026-11-29
 
 ### Added
