@@ -23,13 +23,18 @@
   "requireHumanReviewBeforePush": false,
   "discordPost": {
     "isEnabled": true,
-    "serverName": null,
-    "guildId": null,
-    "channelName": null,
-    "channelId": null,
-    "deliveryMethod": "webhook",
+    "serverName": "Stream & Friends",
+    "guildId": "106436280111349760",
+    "channelName": "updates",
+    "channelId": "1571994990165368962",
     "secretEnvKey": "DISCORD_WEBHOOK_FOUNDATION",
-    "autoPostOnRelease": true
+    "releaseChannelName": "releases",
+    "releaseChannelId": "1571995051322646558",
+    "releaseSecretEnvKey": "DISCORD_WEBHOOK_STREAMDOESDEV_RELEASES",
+    "deliveryMethod": "webhook",
+    "autoPostOnCommit": true,
+    "autoPostOnRelease": true,
+    "postMode": "direct"
   },
   "gates": {
     "isGate0ScopePassed": true,
@@ -39,7 +44,8 @@
     "isTessaSynced": true
   },
   "notes": "Verified v0.7.0 (Foundation v0.6.0 SDK sync, pure Win32 reEngine.Installer WizardControl.RunDialog(), early reEngine.App SDL3 Manager cutover + IHostDialogService with zero WinForms/Foundation.UI in Release, focus isolation + R07 input tuning 12.0x faster, IHostPromptGlyphProvider dynamic device prompts, SIMD/fixed-point colorblind daltonization + temporal flash reduction 8.2x faster, 10-rail Two-Column Deep Slate F1 overlay + pinned Quit Game, symmetrical v0.7.0 CLI routing, .github/workflows/ci.yml + README.md SEO refresh, CHARTER.md, 163/163 Release & Debug+Automation tests across 32 suites with 0 warnings, Stage2V070Probes E2E PASS). Next milestone: v0.8.0 (Profiles, Save & Password Vaults, Quick-Save 1-Step Undo, Multi-Disc Virtual Volume & Dual-Installer).",
-  "updatedAtUtc": "2026-12-03T02:49:58Z",
+  "updatedAtUtc": "2026-12-03T02:53:01Z",
   "projectRole": "sdk",
-  "projectCluster": "reEngine & Recomp"
+  "projectCluster": "reEngine & Recomp",
+  "projectStage": "build"
 }
